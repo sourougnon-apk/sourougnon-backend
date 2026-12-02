@@ -152,6 +152,9 @@ function loadPage(page) {
         'sauvegarde': loadSauvegarde,
         'gestion-bancaire': loadGestionBancaire,
         'ressources-humaines': loadRessourcesHumaines,
+        'supervision-clients': loadSupervisionClients,
+        'supervision-ventes': loadSupervisionVentes,
+        'supervision-agents': loadSupervisionAgents,
     };
     if (funcs[page]) funcs[page](c);
     else c.innerHTML = '<div class="panel text-center py-12"><p class="text-muted">Page inconnue: ' + page + '</p></div>';

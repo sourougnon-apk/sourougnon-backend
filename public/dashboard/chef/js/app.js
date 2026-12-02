@@ -113,28 +113,21 @@ function loadPage(page) {
     c.innerHTML = '<div style="text-align:center;padding:60px;"><div style="width:32px;height:32px;border:3px solid #e2e8f0;border-top-color:#0066ff;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto;"></div></div>';
     var funcs = {
         'dashboard': loadDashboard,
-        'chef-agence': loadChefAgence,
         'agents': loadAgents,
         'debiteurs': loadDebiteurs,
         'suivi': loadSuivi,
         'caisse': loadCaisse,
         'remboursements': loadRemboursements,
-        'comptabilite': loadComptabilite,
         'stocks': loadStocks,
         'produits': loadProduits,
-        'ventes': loadVentes,
-        'comptant': loadComptant,
+        'ventes': loadVentesWithTabs,
         'alertes': loadAlertes,
-        'parametres': loadParametres,
         'statistiques': loadStatistiques,
         'notifications': loadNotificationsPage,
         'tournees': loadTournees,
         'epargnes': loadEpargnes,
         'penalites': loadPenalites,
         'rapports': loadRapports,
-        'sauvegarde': loadSauvegarde,
-        'gestion-bancaire': loadGestionBancaire,
-        'ressources-humaines': loadRessourcesHumaines,
     };
     if (funcs[page]) funcs[page](c);
     else c.innerHTML = '<div class="panel text-center py-12"><p class="text-muted">Page inconnue: ' + page + '</p></div>';
