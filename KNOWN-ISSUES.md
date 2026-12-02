@@ -56,3 +56,10 @@ et ne peut plus annuler.
 **Correctif** : ajouter un bouton "Annuler le dernier import" en haut de la page
 "Base Clients", qui lit le dernier batch via `GET /debiteurs/dernier-import`.
 **Effort estimé** : 45 min.
+
+## Priorité 2 — Sécurité (suite)
+
+### 2.3 Suppression accessible via API directe
+**Impact** : `DELETE /agents/{uuid}` et `DELETE /debiteurs/{uuid}` sont accessibles à `chef_agence` et `gerante` (apiResource dans le groupe role:chef_agence,gerante, ligne 78-163 de routes/api.php). L'UI Gérante n'expose pas ces boutons, mais l'API l'autorise si appel direct via DevTools.
+**Risque** : faible (nécessite DevTools + intention malveillante).
+**Correctif** : Policies Laravel (`DebiteurPolicy`, `AgentPolicy`) limitant `delete` au role approprié. Effort : 1-2 h.
