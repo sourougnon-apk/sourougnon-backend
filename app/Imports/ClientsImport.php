@@ -3,6 +3,7 @@
 namespace App\Imports;
 
 use App\Models\Debiteur;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -11,7 +12,7 @@ class ClientsImport implements ToModel, WithHeadingRow
 {
     public static $batchId = null;
 
-    public function model(array $row)
+    public function model(array $row): ?Model
     {
         // Nettoyage des données
         $code = trim($row['code'] ?? '');
@@ -38,7 +39,6 @@ class ClientsImport implements ToModel, WithHeadingRow
             'prenom' => $prenom,
             'telephone' => $telephone,
             'quartier' => $quartier,
-            'sexe' => $sexe,
             'sexe' => $sexe,
             'agent_id' => null,
             'agence_id' => null,
