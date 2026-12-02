@@ -105,13 +105,52 @@ class Vente extends Model
     public function mettreAJourStatutGlobal(): void
     {
         $toutesPayees = $this->echeances()->where('statut', '!=', 'paye')->doesntExist();
-        if ($toutesPayees && $this->echeances()->count() > 0) {
-            $this->update(['statut' => 'termine']);
 
-            // Fin de cycle : les épargnes collectées deviennent restituables
-            $this->epargnes()
-                ->where('statut', 'collecte')
-                ->update(['statut' => 'a_restituer']);
+        // Garde-fou : ne pas re-executer la cloture si deja faite
+        if ($toutesPayees && $this->echeances()->count() > 0 && $this->statut !== 'termine') {
+            \Illuminate\Support\Facades\DB::transaction(function () {
+                // 1. Defalquer automatiquement les penalites impayees du solde d'epargne
+                $penalitesEnAttente = \App\Models\Penalite::where('vente_id', $this->id)
+                    ->where('statut', 'en_attente')
+                    ->lockForUpdate()
+                    ->get();
+
+                $soldeEpargne = (float) $this->epargnes()
+                    ->where('statut', 'collecte')
+                    ->sum('montant');
+
+                foreach ($penalitesEnAttente as $penalite) {
+                    $montantPenalite = (float) $penalite->montant;
+                    if ($soldeEpargne < $montantPenalite) {
+                        // Epargne insuffisante : la penalite reste en attente
+                        continue;
+                    }
+
+                    \App\Models\Epargne::create([
+                        'uuid' => \Illuminate\Support\Str::uuid(),
+                        'vente_id' => $this->id,
+                        'debiteur_id' => $this->debiteur_id,
+                        'montant' => -$montantPenalite,
+                        'date_collecte' => now()->toDateString(),
+                        'statut' => 'collecte',
+                    ]);
+
+                    $penalite->update([
+                        'statut' => 'refusee',
+                        'refus_defalque_epargne' => true,
+                    ]);
+
+                    $soldeEpargne -= $montantPenalite;
+                }
+
+                // 2. Terminer la vente
+                $this->update(['statut' => 'termine']);
+
+                // 3. Fin de cycle : les epargnes deviennent restituables
+                $this->epargnes()
+                    ->where('statut', 'collecte')
+                    ->update(['statut' => 'a_restituer']);
+            });
         }
     }
 }

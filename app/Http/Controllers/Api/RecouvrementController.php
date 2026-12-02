@@ -11,7 +11,14 @@ class RecouvrementController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
         $query = Recouvrement::with(['vente.debiteur', 'agent']);
+
+        // Filtre agence : un chef ne voit que les recouvrements de son agence
+        if ($user && $user->role === 'chef_agence' && $user->agence_id) {
+            $query->where('agence_id', $user->agence_id);
+        }
+
         if ($request->agent_id) {
             $query->whereHas('agent', fn($q) => $q->where('uuid', $request->agent_id));
         }
