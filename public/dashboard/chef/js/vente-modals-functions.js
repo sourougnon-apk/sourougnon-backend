@@ -114,7 +114,7 @@ function submitVenteComptant(e) {
 
 function showVenteCreditModal(){
     var todayStr = new Date().toISOString().split('T')[0]; var dIn = document.getElementById('vcr-date-achat'); if(dIn){ dIn.value = todayStr; dIn.readOnly = true; }
-    if(typeof vcrPanier !== 'undefined') { vcrPanier = []; renderPanier(); }
+    if(typeof vcrPanier !== 'undefined') { vcrPanier = []; if (typeof renderPanierUI === 'function') renderPanierUI(); }
 
     var todayStr = new Date().toISOString().split('T')[0];
     var dIn=document.getElementById('vcr-date-achat'); if(dIn){dIn.value=todayStr; dIn.max=todayStr;}
