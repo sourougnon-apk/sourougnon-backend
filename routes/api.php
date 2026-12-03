@@ -88,6 +88,10 @@ Route::middleware('auth.token')->group(function () {
         Route::get('/penalites/export', [\App\Http\Controllers\Api\EpargneController::class, 'exportPenalites']);
         Route::get('/penalites', [App\Http\Controllers\Api\EpargneController::class, 'penalites']);
         Route::get('/chef-agence/dashboard', [ChefAgenceController::class, 'dashboard']);
+        Route::get('/rapports/ventes', [RapportController::class, 'ventes']);
+        Route::get('/rapports/recouvrements', [RapportController::class, 'recouvrements']);
+        Route::get('/remboursements', [RemboursementController::class, 'index']);
+        Route::post('/remboursements', [RemboursementController::class, 'store']);
 
         // Ventes chef d'agence
         Route::post('/chef-agence/vente-comptant', [ChefAgenceController::class, 'venteComptant']);
@@ -171,14 +175,10 @@ Route::middleware('auth.token')->group(function () {
         Route::get('/comptabilite/etats-financiers', [ComptabiliteController::class, 'etatsFinanciers']);
 
         // Remboursements
-        Route::get('/remboursements', [RemboursementController::class, 'index']);
-        Route::post('/remboursements', [RemboursementController::class, 'store']);
         Route::put('/remboursements/{uuid}/valider', [RemboursementController::class, 'valider']);
         Route::put('/remboursements/{uuid}/rejeter', [RemboursementController::class, 'rejeter']);
 
         // Rapports, statistiques, recherche
-        Route::get('/rapports/ventes', [RapportController::class, 'ventes']);
-        Route::get('/rapports/recouvrements', [RapportController::class, 'recouvrements']);
         Route::get('/rapports/resume', [RapportController::class, 'resume']);
         Route::get('/rapports/resume-pdf', [App\Http\Controllers\Api\RapportController::class, 'resumePdf']);
         Route::get('/statistiques', [StatistiquesController::class, 'index']);

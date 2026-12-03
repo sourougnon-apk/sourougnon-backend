@@ -5,7 +5,6 @@ function loadRapports(c) {
             <div class="flex flex-wrap gap-2">
                 <button class="chip chip--active" data-type="ventes" onclick="switchRapport('ventes')">Ventes</button>
                 <button class="chip" data-type="recouvrements" onclick="switchRapport('recouvrements')">Paiements</button>
-                <button class="chip" data-type="resume" onclick="switchRapport('resume')">Résumé</button>
             </div>
             <div id="rapport-filtres" class="flex flex-wrap gap-2">
                 <select id="rapport-periode" class="chip">
@@ -45,14 +44,9 @@ function chargerRapport() {
     let endpoint = '/rapports/' + rapportType;
     if (rapportType === 'ventes') endpoint += '?' + params.slice(1);
     else if (rapportType === 'recouvrements') endpoint += '?' + params.slice(1);
-    else endpoint = '/rapports/resume';
 
     apiFetch(endpoint).then(r => {
-        if (rapportType === 'resume') {
-            afficherResume(r);
-        } else {
-            afficherTableauRapport(r);
-        }
+        afficherTableauRapport(r);
     }).catch(e => showAlert('Erreur : ' + e.message));
 }
 
@@ -117,7 +111,7 @@ function exporterPDF() {
     const token = localStorage.getItem('sourougnon_token') || '';
     const debut = document.getElementById('rapport-debut').value;
     const fin = document.getElementById('rapport-fin').value;
-    let url = (rapportType === 'resume') ? '/api/rapports/resume-pdf' : `/api/rapports/${rapportType}?format=pdf`;
+    let url = `/api/rapports/${rapportType}?format=pdf`;
     if (debut) url += (url.includes('?')?'&':'?') + 'date_debut=' + debut;
     if (fin) url += (url.includes('?')?'&':'?') + 'date_fin=' + fin;
     url += (url.includes('?')?'&':'?') + 'token=' + encodeURIComponent(token);

@@ -15,9 +15,15 @@ class RemboursementController extends Controller
 {
     public function index(Request $request)
     {
-        $demandes = DemandeRemboursement::with(['vente.debiteur', 'demandeur:id,nom,prenom', 'validateur:id,nom,prenom'])
-            ->orderByDesc('created_at')
-            ->get();
+        $user = $request->user();
+        $query = DemandeRemboursement::with(['vente.debiteur', 'demandeur:id,nom,prenom', 'validateur:id,nom,prenom']);
+
+        // Chef : ne voit que ses propres demandes. Gerante : voit tout.
+        if ($user && $user->role === 'chef_agence') {
+            $query->where('demandeur_id', $user->id);
+        }
+
+        $demandes = $query->orderByDesc('created_at')->get();
 
         return response()->json($demandes);
     }
@@ -27,8 +33,6 @@ class RemboursementController extends Controller
         $request->validate([
             'vente_id' => 'required|exists:ventes,uuid',
         ]);
-
-            \App\Services\NotificationService::notifierRemboursement($demande, 'rejetee');
 
         $vente = Vente::where('uuid', $request->vente_id)->firstOrFail();
 

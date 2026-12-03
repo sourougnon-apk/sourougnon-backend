@@ -122,7 +122,6 @@ function loadPage(page) {
         'produits': loadProduits,
         'ventes': loadVentesWithTabs,
         'alertes': loadAlertes,
-        'statistiques': loadStatistiques,
         'notifications': loadNotificationsPage,
         'tournees': loadTournees,
         'epargnes': loadEpargnes,

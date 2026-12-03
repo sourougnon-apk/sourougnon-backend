@@ -38,6 +38,8 @@ class Debiteur extends Model
         });
     }
 
+    public function agence() { return $this->belongsTo(\App\Models\Agence::class); }
+
     public function agent() { return $this->belongsTo(User::class, 'agent_id'); }
     public function ancienAgent() { return $this->belongsTo(User::class, 'ancien_agent_id'); }
     public function ventes() { return $this->hasMany(Vente::class); }

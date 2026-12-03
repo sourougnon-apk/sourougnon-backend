@@ -13,7 +13,14 @@ class RapportController extends Controller
 {
     public function ventes(Request $request)
     {
+        $user = $request->user();
         $query = Vente::with(['debiteur', 'agent', 'produit']);
+
+        // Chef : uniquement son agence. Gerante : tout.
+        if ($user && $user->role === 'chef_agence' && $user->agence_id) {
+            $query->where('agence_id', $user->agence_id);
+        }
+
         if ($request->date_debut) $query->whereDate('date_debut', '>=', $request->date_debut);
         if ($request->date_fin) $query->whereDate('date_fin', '<=', $request->date_fin);
         if ($request->agent_id) $query->whereHas('agent', fn($q) => $q->where('uuid', $request->agent_id));
@@ -49,7 +56,14 @@ class RapportController extends Controller
 
     public function recouvrements(Request $request)
     {
+        $user = $request->user();
         $query = Recouvrement::with(['vente.debiteur', 'agent']);
+
+        // Chef : uniquement son agence. Gerante : tout.
+        if ($user && $user->role === 'chef_agence' && $user->agence_id) {
+            $query->where('agence_id', $user->agence_id);
+        }
+
         if ($request->date_debut) $query->whereDate('date_recouvrement', '>=', $request->date_debut);
         if ($request->date_fin) $query->whereDate('date_recouvrement', '<=', $request->date_fin);
         if ($request->agent_id) $query->whereHas('agent', fn($q) => $q->where('uuid', $request->agent_id));
