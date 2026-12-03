@@ -15,6 +15,16 @@ function loadDashboard(c) {
 
         c.innerHTML = `
         <div class="space-y-6 fade-in">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <p class="text-sm text-muted">Pilotage de votre agence</p>
+                    <h3 class="text-xl font-bold">Chef d'agence</h3>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="showVenteComptantModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700">Vente comptant</button>
+                    <button onclick="showVenteCreditModal()" class="bg-accent text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700">Vente à crédit</button>
+                </div>
+            </div>
             <div class="kpi-grid">
                 ${kpis.map(x => `<div class="kpi-card" style="border-left:3px solid ${x.color}"><div class="kpi-label">${x.icon} ${x.label}</div><div class="kpi-value">${x.value}</div></div>`).join('')}
             </div>
