@@ -17,11 +17,15 @@ function closeDebModals(){
 
 function debStep1(e){
     e.preventDefault();
+    var locComplete = typeof getLocalisationComplete === 'function' ? getLocalisationComplete() : '';
+    if (!locComplete && window.debiteurEnModification && window.debiteurDataData && window.debiteurDataData.quartier) {
+        locComplete = window.debiteurDataData.quartier;
+    }
     debStep1Data = {
         nom: document.getElementById('deb-nom').value,
         prenom: document.getElementById('deb-prenom').value,
         telephone: document.getElementById('deb-telephone').value,
-        quartier: typeof getLocalisationComplete === 'function' ? getLocalisationComplete() : '',
+        quartier: locComplete,
         adresse: document.getElementById('deb-adresse').value
     };
     document.getElementById('deb-step1-modal').classList.add('hidden');
@@ -99,7 +103,8 @@ function loadDebiteurs(c){
                     '<td>'+(x.quartier||'--')+'</td>'+
                     '<td>'+(x.agent?x.agent.nom:'--')+'</td>'+
                     '<td><span class="badge" style="background:'+scoreColor+'20;color:'+scoreColor+';font-weight:bold">'+score+'%</span></td>'+
-                    '<td><button onclick="voirDebiteur(\''+x.uuid+'\')" class="text-accent text-xs hover:underline font-semibold">Details</button></td>'+
+                    '<td class="whitespace-nowrap"><button onclick="voirDebiteur(\''+x.uuid+'\')" class="text-accent text-xs hover:underline font-semibold mr-3">Details</button>'+
+                    '<button onclick="modifierDebiteur(\''+x.uuid+'\')" class="text-amber-600 text-xs hover:underline font-semibold">Modifier</button></td>'+
                 '</tr>';
             }).join(''):'<tr><td colspan="7" class="text-center text-muted py-4">Aucun debiteur</td></tr>')+
             '</tbody></table></div></div></div>';
@@ -318,7 +323,20 @@ function modifierDebiteur(uuid) {
         if (m1) m1.classList.remove('hidden');
 
         if (typeof chargerLocalisations === 'function') {
-            setTimeout(function(){ chargerLocalisations(); }, 300);
+            chargerLocalisations();
+            // Parser la chaine 'Dep > Com > Arr > Vil' et pre-selectionner les 4 niveaux
+            var parts = (d.quartier || '').split(' > ');
+            var dep = parts[0] || '';
+            var com = parts[1] || '';
+            var arr = parts[2] || '';
+            var vil = parts[3] || '';
+            // Attendre que les selects soient peuplés par chargerLocalisations()
+            setTimeout(function(){
+                var sDep = document.getElementById('deb-departement'); if(sDep && dep) sDep.value = dep;
+                var sCom = document.getElementById('deb-commune'); if(sCom && com) sCom.value = com;
+                var sArr = document.getElementById('deb-arrondissement'); if(sArr && arr) sArr.value = arr;
+                var sVil = document.getElementById('deb-village'); if(sVil && vil) sVil.value = vil;
+            }, 800);
         }
     }).catch(function(err){
         showAlert('Impossible de charger les données du débiteur.');
