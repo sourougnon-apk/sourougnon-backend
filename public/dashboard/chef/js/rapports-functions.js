@@ -117,8 +117,3 @@ function exporterPDF() {
     url += (url.includes('?')?'&':'?') + 'token=' + encodeURIComponent(token);
     window.open(url, '_blank');
 }
-
-function loadResume(b) {
-    b.textContent = 'Chargement...';
-    apiFetch('/rapports/resume').then(r => afficherResume(r));
-}
