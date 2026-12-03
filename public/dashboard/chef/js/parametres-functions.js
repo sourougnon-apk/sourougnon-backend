@@ -33,8 +33,6 @@ function loadParametres(c) {
         '</div>' +
     '</div>';
 }
-    loadParametresData();
-}
 
 function loadParametresData(){
     apiFetch('/parametres').then(function(d){
