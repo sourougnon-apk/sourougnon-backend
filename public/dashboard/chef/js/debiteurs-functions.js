@@ -1,15 +1,5 @@
 var debStep1Data = {};
 
-function showAddDebiteurModal(){
-    window.debiteurEnModification = null;
-    window.debiteurDataData = null;
-    var form = document.querySelector("#deb-step1-modal form"); if(form) form.reset();
-    document.getElementById('deb-step1-modal').classList.remove('hidden');
-    setTimeout(function() {
-        if (typeof chargerLocalisations === 'function') chargerLocalisations();
-    }, 300);
-}
-
 function closeDebModals(){
     document.getElementById('deb-step1-modal').classList.add('hidden');
     document.getElementById('deb-step2-modal').classList.add('hidden');
