@@ -306,6 +306,18 @@ function recalculerScore(uuid){
     });
 }
 
+function showAddDebiteurModal() {
+    window.debiteurEnModification = null;
+    window.debiteurDataData = null;
+    var form = document.querySelector('#deb-step1-modal form'); if(form) form.reset();
+    // Remettre les libellés en mode CREATION
+    var t1 = document.getElementById('deb-step1-title'); if(t1) t1.textContent = 'Nouveau Debiteur - Identite';
+    var t2 = document.getElementById('deb-step2-title'); if(t2) t2.textContent = 'Infos complementaires';
+    var b2 = document.getElementById('deb-step2-submit'); if(b2) b2.textContent = 'Creer le debiteur';
+    var m1 = document.getElementById('deb-step1-modal'); if(m1) m1.classList.remove('hidden');
+    if (typeof chargerLocalisations === 'function') chargerLocalisations();
+}
+
 function modifierDebiteur(uuid) {
     apiFetch('/debiteurs/' + uuid).then(function(d) {
         window.debiteurEnModification = uuid;
@@ -321,6 +333,11 @@ function modifierDebiteur(uuid) {
 
         var m1 = document.getElementById('deb-step1-modal');
         if (m1) m1.classList.remove('hidden');
+
+        // Changer les libellés pour le mode MODIFICATION
+        var t1 = document.getElementById('deb-step1-title'); if(t1) t1.textContent = 'Modifier le Débiteur - Identité';
+        var t2 = document.getElementById('deb-step2-title'); if(t2) t2.textContent = 'Modifier - Infos Complémentaires';
+        var b2 = document.getElementById('deb-step2-submit'); if(b2) b2.textContent = 'Enregistrer les modifications';
 
         if (typeof chargerLocalisations === 'function') {
             chargerLocalisations();
