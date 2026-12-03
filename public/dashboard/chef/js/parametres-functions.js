@@ -18,12 +18,21 @@ var allPages = [
     {id:'rapports', label:'Rapports'}
 ];
 
-function loadParametres(c){
-    c.innerHTML='<div class="fade-in space-y-6"><h3 class="text-xl font-bold">Parametrage</h3>'+
-        '<div class="panel"><div class="flex items-center justify-between mb-4"><h3>Agences</h3><button onclick="showAddAgenceForm()" class="bg-accent text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700">+ Ajouter</button></div><div class="table-wrapper"><table><thead><tr><th>Nom</th><th>Adresse</th><th>Telephone</th><th>Statut</th></tr></thead><tbody id="agences-tbody"><tr><td colspan="4" class="text-center text-muted py-4">Chargement...</td></tr></tbody></table></div></div>'+
-        '<div class="panel"><div class="flex items-center justify-between mb-4"><h3>Utilisateurs</h3></div><div class="table-wrapper"><table><thead><tr><th>Nom</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead><tbody id="users-tbody"><tr><td colspan="4" class="text-center text-muted py-4">Chargement...</td></tr></tbody></table></div></div>'+
-        '<div class="panel"><div class="flex items-center justify-between mb-4"><h3>Magasins</h3><button onclick="showAddMagasinForm()" class="bg-accent text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700">+ Ajouter</button></div><div class="table-wrapper"><table><thead><tr><th>Nom</th><th>Adresse</th><th>Responsable</th><th>Statut</th></tr></thead><tbody id="magasins-tbody"><tr><td colspan="4" class="text-center text-muted py-4">Chargement...</td></tr></tbody></table></div></div>'+
-        '<div class="panel max-w-md"><h3>Mon compte</h3><form onsubmit="changeOwnPassword(event)" class="space-y-3 mt-4"><input type="password" id="own-password" placeholder="Nouveau mot de passe" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm"><input type="password" id="own-password-confirm" placeholder="Confirmer le mot de passe" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm"><div id="param-msg"></div><button type="submit" class="w-full bg-accent text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700">Modifier le mot de passe</button></form></div></div>';
+function loadParametres(c) {
+    c.innerHTML = '<div class="fade-in space-y-6">' +
+        '<h3 class="text-xl font-bold">Paramètres</h3>' +
+        '<div class="panel max-w-md">' +
+            '<h3>Mon compte</h3>' +
+            '<p class="text-sm text-muted mt-1 mb-4">Modifiez votre mot de passe personnel.</p>' +
+            '<form onsubmit="changeOwnPassword(event)" class="space-y-3">' +
+                '<input type="password" id="own-password" placeholder="Nouveau mot de passe" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm">' +
+                '<input type="password" id="own-password-confirm" placeholder="Confirmer le mot de passe" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm">' +
+                '<div id="param-msg"></div>' +
+                '<button type="submit" class="w-full bg-accent text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700">Modifier le mot de passe</button>' +
+            '</form>' +
+        '</div>' +
+    '</div>';
+}
     loadParametresData();
 }
 
@@ -145,22 +154,13 @@ function updateUser(uuid, field, value) {
     });
 }
 
-function showAddAgenceForm(){
-    var row = document.getElementById('agences-tbody');
-    row.innerHTML = '<tr><td colspan="4"><form onsubmit="submitAgence(event)" class="flex gap-2 p-2"><input type="text" id="new-agence-nom" placeholder="Nom *" required class="flex-1 px-3 py-1.5 border rounded-lg text-sm"><input type="text" id="new-agence-adresse" placeholder="Adresse" class="flex-1 px-3 py-1.5 border rounded-lg text-sm"><input type="text" id="new-agence-tel" placeholder="Tel" class="w-24 px-3 py-1.5 border rounded-lg text-sm"><button type="submit" class="bg-green-600 text-white px-3 py-1.5 rounded-lg text-xs">OK</button><button type="button" onclick="loadParametresData()" class="bg-slate-300 px-3 py-1.5 rounded-lg text-xs">X</button></form></td></tr>';
-}
+
 function submitAgence(e){e.preventDefault();apiFetch('/parametres/agences',{method:'POST',body:JSON.stringify({nom:document.getElementById('new-agence-nom').value,adresse:document.getElementById('new-agence-adresse').value,telephone:document.getElementById('new-agence-tel').value})}).then(function(){loadParametresData();});}
 
-function showAddMagasinForm(){
-    var row = document.getElementById('magasins-tbody');
-    row.innerHTML = '<tr><td colspan="4"><form onsubmit="submitMagasin(event)" class="flex gap-2 p-2"><input type="text" id="new-magasin-nom" placeholder="Nom *" required class="flex-1 px-3 py-1.5 border rounded-lg text-sm"><input type="text" id="new-magasin-adresse" placeholder="Adresse" class="flex-1 px-3 py-1.5 border rounded-lg text-sm"><input type="text" id="new-magasin-resp" placeholder="Responsable" class="flex-1 px-3 py-1.5 border rounded-lg text-sm"><button type="submit" class="bg-green-600 text-white px-3 py-1.5 rounded-lg text-xs">OK</button><button type="button" onclick="loadParametresData()" class="bg-slate-300 px-3 py-1.5 rounded-lg text-xs">X</button></form></td></tr>';
-}
+
 function submitMagasin(e){e.preventDefault();apiFetch('/parametres/magasins',{method:'POST',body:JSON.stringify({nom:document.getElementById('new-magasin-nom').value,adresse:document.getElementById('new-magasin-adresse').value,responsable:document.getElementById('new-magasin-resp').value})}).then(function(){loadParametresData();});}
 
-function showAddUserForm(){
-    var row = document.getElementById('users-tbody');
-    row.innerHTML = '<tr><td colspan="4"><form onsubmit="submitUser(event)" class="flex gap-2 p-2"><input type="text" id="new-user-nom" placeholder="Nom *" required class="w-24 px-2 py-1 border rounded text-xs"><input type="text" id="new-user-prenom" placeholder="Prenom" class="w-20 px-2 py-1 border rounded text-xs"><input type="email" id="new-user-email" placeholder="Email *" required class="w-36 px-2 py-1 border rounded text-xs"><select id="new-user-role" class="px-2 py-1 border rounded text-xs"><option value="agent">Agent</option><option value="chef_agence">Chef agence</option><option value="gerante">Gerante</option></select><input type="password" id="new-user-password" placeholder="MDP" value="agent123" class="w-16 px-2 py-1 border rounded text-xs"><button type="submit" class="bg-green-600 text-white px-2 py-1 rounded text-xs">OK</button><button type="button" onclick="loadParametresData()" class="bg-slate-300 px-2 py-1 rounded text-xs">X</button></form></td></tr>';
-}
+
 function submitUser(e){
     e.preventDefault();
     apiFetch('/agents',{method:'POST',body:JSON.stringify({nom:document.getElementById('new-user-nom').value,prenom:document.getElementById('new-user-prenom').value,email:document.getElementById('new-user-email').value,role:document.getElementById('new-user-role').value,password:document.getElementById('new-user-password').value})}).then(function(){loadParametresData();});
