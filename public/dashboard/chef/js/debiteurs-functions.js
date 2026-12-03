@@ -83,7 +83,7 @@ function loadDebiteurs(c){
     apiFetch('/debiteurs').then(function(d){
         c.innerHTML='<div class="fade-in space-y-6">'+
             '<div class="flex items-center justify-between"><h3 class="text-xl font-bold">Debiteurs</h3>'+
-            '<button onclick="showAddDebiteurModal()" class="bg-accent text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700">+ Nouveau Debiteur</button></div>'+
+            '<!-- Creation reservee a la Gerante --></div>'+
             '<div id="clients-en-attente-section" class="hidden">'+
                 '<h4 class="text-lg font-bold text-slate-800 mb-2">Clients en attente d\'affectation</h4>'+
                 '<div class="panel p-4" id="clients-en-attente-liste"></div>'+

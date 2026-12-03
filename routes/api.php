@@ -100,7 +100,8 @@ Route::middleware('auth.token')->group(function () {
 
         // Agents
         Route::get('/agents/export/{uuid}', [AgentController::class, 'exportHistory']);
-        Route::apiResource('agents', AgentController::class);
+        Route::apiResource('agents', AgentController::class)->except(['store']);
+        Route::post('/agents', [AgentController::class, 'store'])->middleware('role:gerante');
 
         // Debiteurs
         Route::get('/debiteurs/{uuid}/historique', [ChefAgenceController::class, 'historiqueDebiteur']);
