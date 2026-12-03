@@ -27,12 +27,6 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/localisations', [LocalisationController::class, 'index']);
 Route::get('/localisations/seed', [LocalisationController::class, 'seed']);
 
-// FAILLE CONNUE : exports accessibles sans authentification.
-// Conserves tels quels volontairement (les boutons "Export CSV" utilisent un lien
-// direct sans header Authorization). A securiser dans un chantier dedie.
-Route::get('/comptabilite/export', [ComptabiliteController::class, 'exportJournal']);
-Route::get('/comptabilite/export-grand-livre', [ComptabiliteController::class, 'exportGrandLivre']);
-Route::get('/comptabilite/export-etats-financiers', [ComptabiliteController::class, 'exportEtatsFinanciers']);
 
 Route::middleware('auth.token')->group(function () {
 
@@ -169,6 +163,9 @@ Route::middleware('auth.token')->group(function () {
     Route::middleware('role:gerante')->group(function () {
         // Comptabilite (Gérante uniquement)
         Route::get('/comptabilite/journal', [ComptabiliteController::class, 'journal']);
+        Route::get('/comptabilite/export', [ComptabiliteController::class, 'exportJournal']);
+        Route::get('/comptabilite/export-grand-livre', [ComptabiliteController::class, 'exportGrandLivre']);
+        Route::get('/comptabilite/export-etats-financiers', [ComptabiliteController::class, 'exportEtatsFinanciers']);
         Route::get('/comptabilite/grand-livre', [ComptabiliteController::class, 'grandLivre']);
         Route::get('/comptabilite/balance', [ComptabiliteController::class, 'balance']);
         Route::get('/comptabilite/secondaire', [App\Http\Controllers\Api\ComptabiliteController::class, 'secondaire']);
