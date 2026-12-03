@@ -15,7 +15,7 @@ function showVenteComptantModal() {
     document.getElementById('vc-mode').value = 'especes';
 
     var crModal = document.getElementById('vente-credit-modal'); if(crModal) crModal.classList.add('hidden');
-    document.getElementById('vente-comptant-modal').classList.remove('hidden');
+    var m = document.getElementById('vente-comptant-modal'); if(m) { m.classList.remove('hidden'); m.style.display = 'flex'; m.style.zIndex = '9999'; } var cr = document.getElementById('vente-credit-modal'); if(cr) { cr.classList.add('hidden'); cr.style.display = 'none'; }
 
     // Charger les produits
     apiFetch('/produits').then(function(p) {
@@ -26,9 +26,7 @@ function showVenteComptantModal() {
     });
 }
 
-function closeVenteComptantModal() {
-    document.getElementById('vente-comptant-modal').classList.add('hidden');
-}
+function closeVenteComptantModal() { var m = document.getElementById('vente-comptant-modal'); if(m) { m.classList.add('hidden'); m.style.display = 'none'; } }
 
 function onProduitChangeComptant() {
     // La sélection se fait via le bouton "Ajouter"
@@ -124,8 +122,8 @@ function showVenteCreditModal(){
         var debSelect=document.getElementById("vcr-debiteur");
         if(debSelect) debSelect.onchange=onDebiteurChangeCredit;
     }, 200);var cmpModal = document.getElementById('vente-comptant-modal'); if(cmpModal) cmpModal.classList.add('hidden');
-    document.getElementById('vente-credit-modal').classList.remove('hidden');apiFetch('/debiteurs').then(function(d){document.getElementById('vcr-debiteur').innerHTML='<option value="">-- Debiteur --</option>'+(Array.isArray(d)?d:[]).map(function(x){return '<option value="'+x.uuid+'">'+x.nom+' '+(x.prenom||'')+'</option>';}).join('');}).catch(function(e){console.error('Erreur chargement débiteurs:', e);document.getElementById('vcr-debiteur').innerHTML='<option value="">Erreur de chargement</option>';});apiFetch('/produits').then(function(p){document.getElementById('vcr-produit').innerHTML='<option value="">-- Produit (optionnel) --</option>'+p.map(function(x){return '<option value="'+x.uuid+'" data-prix="'+x.prix_vente+'">'+x.nom+' - '+new Intl.NumberFormat('fr-FR',{style:'currency',currency:'XOF',maximumFractionDigits:0}).format(x.prix_vente)+'</option>';}).join('');});}
-function closeVenteCreditModal(){document.getElementById('vente-credit-modal').classList.add('hidden');}
+    var m = document.getElementById('vente-credit-modal'); if(m) { m.classList.remove('hidden'); m.style.display = 'flex'; m.style.zIndex = '9999'; } var cmp = document.getElementById('vente-comptant-modal'); if(cmp) { cmp.classList.add('hidden'); cmp.style.display = 'none'; }apiFetch('/debiteurs').then(function(d){document.getElementById('vcr-debiteur').innerHTML='<option value="">-- Debiteur --</option>'+(Array.isArray(d)?d:[]).map(function(x){return '<option value="'+x.uuid+'">'+x.nom+' '+(x.prenom||'')+'</option>';}).join('');}).catch(function(e){console.error('Erreur chargement débiteurs:', e);document.getElementById('vcr-debiteur').innerHTML='<option value="">Erreur de chargement</option>';});apiFetch('/produits').then(function(p){document.getElementById('vcr-produit').innerHTML='<option value="">-- Produit (optionnel) --</option>'+p.map(function(x){return '<option value="'+x.uuid+'" data-prix="'+x.prix_vente+'">'+x.nom+' - '+new Intl.NumberFormat('fr-FR',{style:'currency',currency:'XOF',maximumFractionDigits:0}).format(x.prix_vente)+'</option>';}).join('');});}
+function closeVenteCreditModal(){ var m = document.getElementById('vente-credit-modal'); if(m) { m.classList.add('hidden'); m.style.display = 'none'; } }
 function onProduitChangeCredit(){var s=document.getElementById('vcr-produit');var opt=s.options[s.selectedIndex];var p=opt.getAttribute('data-prix');if(p){document.getElementById('vcr-montant').value=p;document.getElementById('vcr-prix-vente').value=p;}calculerJournalier();}
 function calculerJournalier(){var m=parseFloat(document.getElementById('vcr-montant').value)||0;var e=parseFloat(document.getElementById('vcr-epargne').value)||0;var j=parseInt(document.getElementById('vcr-jours').value)||20;var epargneTotal=e*j;var total=m+epargneTotal;var jr=Math.round(total/j);document.getElementById('vcr-journalier').textContent=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'XOF',maximumFractionDigits:0}).format(jr);var recap=document.getElementById('vcr-recap');if(recap){recap.classList.remove('hidden');document.getElementById('vcr-recap-epargne').textContent=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'XOF',maximumFractionDigits:0}).format(epargneTotal);document.getElementById('vcr-recap-total').textContent=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'XOF',maximumFractionDigits:0}).format(total);}}
 function showNewDebiteurModal(){document.getElementById('new-debiteur-modal').classList.remove('hidden');}
