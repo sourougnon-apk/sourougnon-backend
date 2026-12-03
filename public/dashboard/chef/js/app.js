@@ -127,6 +127,7 @@ function loadPage(page) {
         'epargnes': loadEpargnes,
         'penalites': loadPenalites,
         'rapports': loadRapports,
+        'parametres': loadParametres,
     };
     if (funcs[page]) funcs[page](c);
     else c.innerHTML = '<div class="panel text-center py-12"><p class="text-muted">Page inconnue: ' + page + '</p></div>';
