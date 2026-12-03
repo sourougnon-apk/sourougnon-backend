@@ -75,3 +75,8 @@ et ne peut plus annuler.
 **Impact** : le Chef n'a plus acces au resume global (routes `/rapports/resume` et `/rapports/resume-pdf` restent en `role:gerante` seul). Il garde son Dashboard (`/chef-agence/dashboard`) pour les KPIs, et ses rapports detailles Ventes + Paiements filtres sur son agence.
 **Correctif futur** : pour reactiver l'onglet Resume cote Chef, propager `$agenceId` dans les 8 requetes agregees de `RapportController::resume()`. Effort : 30 min.
 **Note secondaire** : `/recherche` (recherche globale) reste dans `role:gerante` seul. Si le Chef utilise la barre de recherche globale, il recevra un 403. A traiter en meme temps.
+
+### 2.5 Scan des appels orphelins
+**Contexte** : le bug `renderPanier()` → `renderPanierUI()` a révélé qu'il peut y avoir d'autres appels de fonctions renommées sans mise à jour.
+**Correctif** : un script d'analyse statique qui filtre les méthodes DOM, constructeurs natifs, et clés JS pour ne garder que les appels de fonctions applicatives orphelines. Effort : 30-45 min.
+**Risque si non traité** : un autre bouton peut planter silencieusement (ReferenceError en console, sans action utilisateur).
