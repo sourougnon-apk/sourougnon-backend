@@ -5,7 +5,6 @@ function loadProduits(c){
         c.innerHTML='<div class="fade-in space-y-6">'+
             '<div class="flex items-center justify-between">'+
                 '<h3 class="text-xl font-bold">Produits ('+p.length+')</h3>'+
-                '<button onclick="showAddProduitModal()" class="bg-accent text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700">+ Nouveau Produit</button>'+
             '</div>'+
             '<div class="panel">'+
                 '<div class="flex items-center justify-between mb-4">'+
@@ -26,8 +25,6 @@ function loadProduits(c){
                                 '<td class="text-xs">'+marge+'</td>'+
                                 '<td><span class="badge '+(x.stock<=x.seuil_alerte?'badge-danger':'badge-success')+'">'+(x.stock||0)+'</span></td>'+
                                 '<td><div class="flex gap-1">'+
-                                    '<button onclick="categoriserProduit(\''+x.uuid+'\',\''+x.nom+'\')" class="text-blue-600 text-xs">Cat.</button>'+
-                                    '<button onclick="supprimerProduit(\''+x.uuid+'\',\''+x.nom+'\')" class="text-red-600 text-xs">Suppr.</button>'+
                                 '</div></td>'+
                             '</tr>';
                         }).join('')+

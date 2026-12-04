@@ -165,6 +165,10 @@ class StockController extends Controller
 
     public function updateMouvement(Request $request, $id)
     {
+        // [gerante-seule]
+        if (request()->user()?->role !== 'gerante') {
+            return response()->json(['error' => 'Action reservee a la gerante.'], 403);
+        }
         $mouvement = MouvementStock::findOrFail($id);
         
         // Créer un nouveau mouvement de type modification
@@ -202,6 +206,10 @@ class StockController extends Controller
 
     public function deleteMouvement($id)
     {
+        // [gerante-seule]
+        if (request()->user()?->role !== 'gerante') {
+            return response()->json(['error' => 'Action reservee a la gerante.'], 403);
+        }
         $mouvement = MouvementStock::find($id);
 
         if (!$mouvement) {

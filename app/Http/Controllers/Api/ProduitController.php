@@ -31,6 +31,10 @@ class ProduitController extends Controller
 
     public function store(Request $request)
     {
+        // [gerante-seule]
+        if (request()->user()?->role !== 'gerante') {
+            return response()->json(['error' => 'Action reservee a la gerante.'], 403);
+        }
         $request->validate(['nom' => 'required|string']);
         
         $produit = Produit::create([
@@ -58,6 +62,10 @@ class ProduitController extends Controller
 
     public function update(Request $request, string $uuid)
     {
+        // [gerante-seule]
+        if (request()->user()?->role !== 'gerante') {
+            return response()->json(['error' => 'Action reservee a la gerante.'], 403);
+        }
         $produit = Produit::where('uuid', $uuid)->firstOrFail();
         
         // Gestion de la categorie
@@ -73,12 +81,20 @@ class ProduitController extends Controller
 
     public function destroy(string $uuid)
     {
+        // [gerante-seule]
+        if (request()->user()?->role !== 'gerante') {
+            return response()->json(['error' => 'Action reservee a la gerante.'], 403);
+        }
         Produit::where('uuid', $uuid)->update(['actif' => false]);
         return response()->json(['success' => true]);
     }
 
     public function approvisionner(Request $request, $uuid)
     {
+        // [gerante-seule]
+        if (request()->user()?->role !== 'gerante') {
+            return response()->json(['error' => 'Action reservee a la gerante.'], 403);
+        }
         $produit = Produit::where('uuid', $uuid)->firstOrFail();
         
         $request->validate([

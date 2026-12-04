@@ -9,7 +9,6 @@ function loadStocks(c){
         c.innerHTML='<div class="fade-in space-y-6">'+
             '<div class="flex items-center justify-between"><h3 class="text-xl font-bold">Stock</h3>'+
             '<div class="flex gap-2">'+
-                '<button onclick="showStockEntreeModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-green-700">+ Entree</button>'+
                 '<button onclick="showStockSortieModal()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-amber-700">- Sortie</button>'+
                 '<button onclick="showInventaireModal()" class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700">Inventaire</button>'+
             '</div></div>'+
@@ -55,8 +54,6 @@ function renderMouvementsStock(m) {
         '<td>' + f(x.prix_unitaire) + '</td>' +
         '<td>' + (x.fournisseur || '-') + '</td>' +
         '<td><div class="flex gap-1">' +
-        '<button onclick="openModifierMouvementModal(' + x.id + ',' + x.quantite + ',' + x.prix_unitaire + ',\'' + (x.fournisseur || '').replace(/'/g, "\\'") + '\')" class="text-amber-600 text-xs font-semibold px-2 py-1 bg-amber-50 rounded hover:bg-amber-100">Mod.</button>' +
-        '<button onclick="openSupprimerMouvementModal(' + x.id + ')" class="text-red-600 text-xs font-semibold px-2 py-1 bg-red-50 rounded hover:bg-red-100">Suppr.</button>' +
         '</div></td></tr>';
     }).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">Aucun mouvement trouve</td></tr>') +
     '</tbody></table></div>';
