@@ -187,8 +187,7 @@ function fermerConfirmationVente() {
     var modalElem = document.getElementById('confirmation-vente-modal');
     if (modalElem) modalElem.classList.add('hidden');
     window.venteEnCours = null;
-    if (typeof loadDashboard === 'function') loadDashboard();
-    else if (typeof loadPage === 'function') loadPage('chef-agence');
+    if (typeof loadPage === 'function') loadPage('ventes');
 }
 
 function telechargerContratDirect() {

@@ -1,4 +1,6 @@
 function loadDashboard(c) {
+    if (!c) c = document.getElementById('page-content');
+    if (!c) { console.error('loadDashboard : conteneur introuvable'); return; }
     // On utilise la route spécifique au chef d'agence
     apiFetch('/chef-agence/dashboard').then(function(d) {
         var k = d.kpis || {};
@@ -66,6 +68,7 @@ function loadDashboard(c) {
         </div>`;
     }).catch(function(e) {
         console.error('Erreur dashboard chef:', e);
-        c.innerHTML = '<div class="panel text-center py-12"><p class="text-red-500 font-bold">Erreur de chargement des données.</p><p class="text-sm text-muted mt-2">Veuillez vérifier les logs serveur.</p></div>';
+        var msg = (e && e.message) ? e.message : 'inconnue';
+        if (c) c.innerHTML = '<div class="panel text-center py-12"><p class="text-red-500 font-bold">Erreur : ' + msg + '</p><p class="text-sm text-muted mt-2">Vérifiez les logs serveur.</p></div>';
     });
 }
