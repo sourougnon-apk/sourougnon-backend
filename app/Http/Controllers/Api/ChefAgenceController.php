@@ -20,6 +20,39 @@ use Illuminate\Support\Facades\DB;
 
 class ChefAgenceController extends Controller
 {
+    // Une vente est enregistree dans UNE transaction : tout, ou rien.
+    private function enTransaction(Request $request, string $methode)
+    {
+        $user = $request->user();
+        if (!$user || !$user->agence_id) {
+            return response()->json(['error' => "Votre compte n'est rattache a aucune agence."], 422);
+        }
+        try {
+            return DB::transaction(fn () => $this->$methode($request));
+        } catch (StockInsuffisantException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    // Retire du stock de l'agence (ligne verrouillee) ; refuse si insuffisant.
+    // decrement() sur le modele declenche l'observer, qui recalcule le stock global.
+    private function decrementerStockAgence(Produit $produit, $quantite, $agenceId): void
+    {
+        $quantite = (int) $quantite;
+        if ($quantite < 1) {
+            throw new StockInsuffisantException("Quantite invalide pour {$produit->nom}.");
+        }
+        $ligne = StockAgence::where('agence_id', $agenceId)
+            ->where('produit_id', $produit->id)
+            ->lockForUpdate()
+            ->first();
+        $dispo = $ligne ? (int) $ligne->quantite : 0;
+        if ($dispo < $quantite) {
+            throw new StockInsuffisantException("Stock insuffisant pour {$produit->nom} : disponible {$dispo}, demande {$quantite}.");
+        }
+        $ligne->decrement('quantite', $quantite);
+    }
+
     public function dashboard()
     {
         $user = auth()->user();
@@ -75,6 +108,11 @@ class ChefAgenceController extends Controller
     }
 
     public function venteComptant(Request $request)
+    {
+        return $this->enTransaction($request, 'venteComptantCorps');
+    }
+
+    private function venteComptantCorps(Request $request)
     {
         $request->validate([
             'nom' => 'required|string','telephone' => 'nullable|string',
@@ -167,6 +205,11 @@ class ChefAgenceController extends Controller
     }
 
     public function venteCredit(Request $request)
+    {
+        return $this->enTransaction($request, 'venteCreditCorps');
+    }
+
+    private function venteCreditCorps(Request $request)
     {
         $request->validate([
             'debiteur_id' => 'required|exists:debiteurs,uuid',
@@ -351,3 +394,5 @@ class ChefAgenceController extends Controller
     }
 
 }
+
+class StockInsuffisantException extends \RuntimeException {}

@@ -98,69 +98,108 @@ class StockController extends Controller
     {
         $request->validate([
             'produit_id' => 'required|exists:produits,uuid',
-            'quantite' => 'required|numeric|min:0.01',
+            'quantite' => 'required|integer|min:1',
+            'type' => 'required|in:perte,retour',
+            'motif' => 'required|string|min:3|max:500',
         ]);
 
-        $produit = Produit::where('uuid', $request->produit_id)->firstOrFail();
-        $quantite = $request->quantite;
-        $stockAvant = $produit->stock;
-        $stockApres = $stockAvant - $quantite;
-        if ($stockApres < 0) {
-            return response()->json(['error' => 'Stock insuffisant. Stock actuel : ' . $stockAvant], 422);
+        $user = $request->user();
+        if (!$user->agence_id) {
+            return response()->json(['error' => "Votre compte n'est rattaché à aucune agence."], 422);
         }
 
-        MouvementStock::create([
-            'uuid' => Str::uuid(),
-            'produit_id' => $produit->id,
-            'user_id' => $request->user()->id,
-            'type' => 'sortie',
-            'action' => 'creation',
-            'quantite' => $quantite,
-            'prix_unitaire' => $request->prix_vente_unitaire ?? $produit->prix_vente ?? 0,
-            'stock_avant' => $stockAvant,
-            'stock_apres' => $stockApres,
-            'motif' => $request->motif,
-            'created_at' => now(),
-        ]);
+        $produit = Produit::where('uuid', $request->produit_id)->firstOrFail();
+        $quantite = (int) $request->quantite;
 
-        $produit->stock = $stockApres;
-        $produit->save();
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $produit, $quantite, $request) {
+            $ligne = StockAgence::where('agence_id', $user->agence_id)
+                ->where('produit_id', $produit->id)
+                ->lockForUpdate()
+                ->first();
 
-        return response()->json(['success' => true, 'stock' => $stockApres]);
+            $dispo = $ligne ? (int) $ligne->quantite : 0;
+            if ($dispo < $quantite) {
+                return response()->json([
+                    'error' => 'Stock insuffisant pour ' . $produit->nom . ' : disponible ' . $dispo . ', demandé ' . $quantite
+                ], 422);
+            }
+
+            $stockAvant = $dispo;
+            $stockApres = $dispo - $quantite;
+            $ligne->decrement('quantite', $quantite);
+
+            MouvementStock::create([
+                'uuid' => Str::uuid(),
+                'produit_id' => $produit->id,
+                'user_id' => $user->id,
+                'type' => 'sortie',
+                'action' => $request->type,
+                'date_mouvement' => now(),
+                'quantite' => $quantite,
+                'prix_unitaire' => 0,
+                'stock_avant' => $stockAvant,
+                'stock_apres' => $stockApres,
+                'motif' => $request->motif,
+                'created_at' => now(),
+            ]);
+
+            return response()->json(['success' => true, 'stock' => $stockApres]);
+        });
     }
 
     public function inventaire(Request $request)
     {
         $request->validate([
             'produit_id' => 'required|exists:produits,uuid',
-            'stock_reel' => 'required|numeric|min:0',
+            'stock_reel' => 'required|integer|min:0',
+            'motif' => 'required|string|min:3|max:500',
         ]);
+
+        $user = $request->user();
+        if (!$user->agence_id) {
+            return response()->json(['error' => "Votre compte n'est rattaché à aucune agence."], 422);
+        }
 
         $produit = Produit::where('uuid', $request->produit_id)->firstOrFail();
-        $stockAvant = $produit->stock;
-        $stockReel = $request->stock_reel;
-        $ecart = $stockReel - $stockAvant;
+        $stockReel = (int) $request->stock_reel;
 
-        MouvementStock::create([
-            'uuid' => Str::uuid(),
-            'produit_id' => $produit->id,
-            'user_id' => $request->user()->id,
-            'type' => 'inventaire',
-            'action' => 'inventaire',
-            'quantite' => abs($ecart),
-            'prix_unitaire' => $request->prix_achat ?? $produit->prix_achat ?? 0,
-            'stock_avant' => $stockAvant,
-            'stock_apres' => $stockReel,
-            'motif' => $request->motif ?? 'Inventaire',
-            'created_at' => now(),
-        ]);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $produit, $stockReel, $request) {
+            $ligne = StockAgence::where('agence_id', $user->agence_id)
+                ->where('produit_id', $produit->id)
+                ->lockForUpdate()
+                ->first();
 
-        $produit->stock = $stockReel;
-        if ($request->prix_achat) $produit->prix_achat = $request->prix_achat;
-        if ($request->prix_vente) $produit->prix_vente = $request->prix_vente;
-        $produit->save();
+            $stockAvant = $ligne ? (int) $ligne->quantite : 0;
+            $ecart = $stockReel - $stockAvant;
 
-        return response()->json(['success' => true, 'ecart' => $ecart]);
+            if (!$ligne) {
+                StockAgence::create([
+                    'agence_id' => $user->agence_id,
+                    'produit_id' => $produit->id,
+                    'quantite' => $stockReel,
+                    'seuil_alerte' => $produit->seuil_alerte ?? 5,
+                ]);
+            } else {
+                $ligne->update(['quantite' => $stockReel]);
+            }
+
+            MouvementStock::create([
+                'uuid' => Str::uuid(),
+                'produit_id' => $produit->id,
+                'user_id' => $user->id,
+                'type' => 'inventaire',
+                'action' => 'inventaire',
+                'date_mouvement' => now(),
+                'quantite' => abs($ecart),
+                'prix_unitaire' => 0,
+                'stock_avant' => $stockAvant,
+                'stock_apres' => $stockReel,
+                'motif' => $request->motif,
+                'created_at' => now(),
+            ]);
+
+            return response()->json(['success' => true, 'ecart' => $ecart]);
+        });
     }
 
     public function updateMouvement(Request $request, $id)
