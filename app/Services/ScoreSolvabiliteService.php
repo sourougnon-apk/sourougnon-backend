@@ -25,6 +25,7 @@ class ScoreSolvabiliteService
         // 1. Mettre à jour proactivement les statuts des échéances du débiteur
         $ventesCredit = Vente::where('debiteur_id', $debiteur->id)
             ->where('type_vente', 'credit')
+            ->where('statut', '!=', 'annule')
             ->get();
         
         $ventesCreditIds = $ventesCredit->pluck('id');
