@@ -259,7 +259,12 @@ function ajouterAuPanier() {
     var prix = parseFloat(opt.getAttribute('data-prix')) || 0;
     var qte = parseInt(document.getElementById('vcr-quantite').value) || 1;
     
-    vcrPanier.push({produit_id: produitId, nom: nom, prix: prix, quantite: qte});
+    var existing = vcrPanier.find(function(item){ return item.produit_id === produitId; });
+    if (existing) {
+        existing.quantite += qte;
+    } else {
+        vcrPanier.push({produit_id: produitId, nom: nom, prix: prix, quantite: qte});
+    }
     renderPanierUI();
 }
 
@@ -271,7 +276,8 @@ function retirerDuPanier(index) {
 function renderPanierUI() {
     var itemsEl = document.getElementById('vcr-panier-items');
     var countEl = document.getElementById('vcr-panier-count');
-    if (countEl) countEl.textContent = vcrPanier.length;
+    var totalQte = vcrPanier.reduce(function(sum, item){ return sum + item.quantite; }, 0);
+    if (countEl) countEl.textContent = totalQte;
     if (!itemsEl) return;
     
     if (vcrPanier.length === 0) {
@@ -282,13 +288,14 @@ function renderPanierUI() {
         return;
     }
     
-    var total = vcrPanier.reduce(function(sum, item) { return sum + item.prix; }, 0);
+    var total = vcrPanier.reduce(function(sum, item) { return sum + (item.prix * item.quantite); }, 0);
     
     itemsEl.innerHTML = vcrPanier.map(function(item, idx) {
+        var sousTotal = item.prix * item.quantite;
         return '<div class="flex justify-between items-center p-2 bg-white border border-slate-200 rounded-lg text-xs shadow-sm">' +
-               '<span class="font-medium text-slate-800">' + item.nom + '</span>' +
+               '<span class="font-medium text-slate-800">' + item.nom + ' × ' + item.quantite + '</span>' +
                '<div class="flex items-center gap-2">' +
-               '<span class="font-bold">' + new Intl.NumberFormat('fr-FR', {style: 'currency', currency: 'XOF'}).format(item.prix) + '</span>' +
+               '<span class="font-bold">' + new Intl.NumberFormat('fr-FR', {style: 'currency', currency: 'XOF'}).format(sousTotal) + '</span>' +
                '<button type="button" onclick="retirerDuPanier(' + idx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded font-semibold text-xs">✕ Retirer</button>' +
                '</div></div>';
     }).join('');
