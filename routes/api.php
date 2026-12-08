@@ -160,17 +160,21 @@ Route::middleware('auth.token')->group(function () {
 
     });
 
-    Route::middleware('role:gerante')->group(function () {
-        // Comptabilite (Gérante uniquement)
+    // Comptabilite (Chef d'agence + Gerante) - chacune voit son agence
+    Route::middleware('role:chef_agence,gerante')->group(function () {
         Route::get('/comptabilite/journal', [ComptabiliteController::class, 'journal']);
         Route::get('/comptabilite/export', [ComptabiliteController::class, 'exportJournal']);
         Route::get('/comptabilite/export-grand-livre', [ComptabiliteController::class, 'exportGrandLivre']);
         Route::get('/comptabilite/export-etats-financiers', [ComptabiliteController::class, 'exportEtatsFinanciers']);
         Route::get('/comptabilite/grand-livre', [ComptabiliteController::class, 'grandLivre']);
         Route::get('/comptabilite/balance', [ComptabiliteController::class, 'balance']);
+        Route::get('/comptabilite/etats-financiers', [ComptabiliteController::class, 'etatsFinanciers']);
+    });
+
+    Route::middleware('role:gerante')->group(function () {
+        // Comptabilite - onglets gerante-only
         Route::get('/comptabilite/secondaire', [App\Http\Controllers\Api\ComptabiliteController::class, 'secondaire']);
         Route::get('/comptabilite/consolidee', [App\Http\Controllers\Api\ComptabiliteController::class, 'consolidee']);
-        Route::get('/comptabilite/etats-financiers', [ComptabiliteController::class, 'etatsFinanciers']);
 
         // Remboursements
         Route::put('/remboursements/{uuid}/valider', [RemboursementController::class, 'valider']);
