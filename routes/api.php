@@ -120,7 +120,7 @@ Route::middleware('auth.token')->group(function () {
 
         // Recouvrements
         Route::post('/recouvrements/group', [RecouvrementController::class, 'encaissementGroup']);
-        Route::apiResource('recouvrements', RecouvrementController::class);
+        Route::apiResource('recouvrements', RecouvrementController::class)->only(['index', 'store', 'show']);
 
         // Stocks
         Route::get('/stocks', [StockController::class, 'index']);
