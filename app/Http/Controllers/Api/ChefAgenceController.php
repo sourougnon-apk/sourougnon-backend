@@ -199,6 +199,7 @@ class ChefAgenceController extends Controller
         if ($produit) { $this->decrementerStockAgence($produit, 1, $request->user()->agence_id ?? 1); }
         CaisseService::enregistrerRecouvrement($rec, 'valide');
         ComptabiliteService::ecrireRecouvrement($rec);
+        ComptabiliteService::ecrireVenteComptant($vente);
         \App\Services\NotificationService::notifierNouvelleVente($vente);
         NotificationService::generer();
         return response()->json(['success' => true]);

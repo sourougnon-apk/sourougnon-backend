@@ -58,6 +58,42 @@ class ComptabiliteService
     }
 
     // Écriture pour dépense caisse
+    /**
+     * Écriture comptable d'une vente au comptant.
+     * Idempotente : ne fait rien si l'écriture existe déjà (référence VTE-{uuid:8}).
+     */
+    public static function ecrireVenteComptant(Vente $vente): void
+    {
+        $reference = 'VTE-' . substr($vente->uuid, 0, 8);
+        if (Journal::where('vente_id', $vente->id)->where('reference', $reference)->exists()) {
+            return;
+        }
+
+        $num = 'ECR-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
+        $montantTTC = $vente->montant_total;
+        $tauxTVA = 18.00;
+        $montantHT = round($montantTTC / (1 + $tauxTVA / 100), 2);
+        $montantTVA = round($montantTTC - $montantHT, 2);
+        $clientNom = $vente->clientComptant?->nom ?? 'client';
+
+        Journal::create([
+            'uuid' => Str::uuid(),
+            'numero_ecriture' => $num,
+            'date_ecriture' => $vente->date_debut,
+            'compte_debit' => '411000',
+            'compte_credit' => '701000',
+            'montant' => $montantTTC,
+            'montant_ht' => $montantHT,
+            'montant_tva' => $montantTVA,
+            'montant_ttc' => $montantTTC,
+            'taux_tva' => $tauxTVA,
+            'libelle' => 'Vente comptant ' . $clientNom,
+            'reference' => $reference,
+            'vente_id' => $vente->id,
+            'user_id' => $vente->agent_id,
+        ]);
+    }
+
     public static function ecrireDecaissement(MouvementCaisse $mouvement): void
     {
         $num = 'ECR-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
