@@ -128,9 +128,9 @@
                         '<div class="flex items-center justify-between">' +
                             '<h3 class="text-xl font-bold">Comptabilité</h3>' +
                             '<div class="flex gap-2">' +
-                                '<button onclick="exportJournal()" class="bg-accent text-white px-3 py-2 rounded-lg text-xs font-semibold">Journal CSV</button>' +
-                                '<button onclick="exportGrandLivre()" class="bg-blue-600 text-white px-3 py-2 rounded-lg text-xs font-semibold">Grand Livre CSV</button>' +
-                                '<button onclick="exportEtatsFinanciers()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs font-semibold">États Financiers CSV</button>' +
+                                '<button onclick="exportJournal()" class="bg-accent text-white px-3 py-2 rounded-lg text-xs font-semibold">Journal Excel</button>' +
+                                '<button onclick="exportGrandLivre()" class="bg-blue-600 text-white px-3 py-2 rounded-lg text-xs font-semibold">Grand Livre Excel</button>' +
+                                '<button onclick="exportEtatsFinanciers()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs font-semibold">États Financiers Excel</button>' +
                             '</div>' +
                         '</div>' +
 
@@ -289,17 +289,29 @@
     window.loadComptabilite = loadComptabilite;
 
     window.exportJournal = function () {
-        var token = localStorage.getItem('sourougnon_token') || '';
-        window.open('/api/comptabilite/export?token=' + encodeURIComponent(token), '_blank');
+        if (typeof apiDownload === 'function') {
+            apiDownload('/comptabilite/export', 'journal_' + new Date().toISOString().slice(0,10) + '.xlsx');
+        } else {
+            var token = localStorage.getItem('sourougnon_token') || '';
+            window.open('/api/comptabilite/export?token=' + encodeURIComponent(token), '_blank');
+        }
     };
 
     window.exportGrandLivre = function () {
-        var token = localStorage.getItem('sourougnon_token') || '';
-        window.open('/api/comptabilite/export-grand-livre?token=' + encodeURIComponent(token), '_blank');
+        if (typeof apiDownload === 'function') {
+            apiDownload('/comptabilite/export-grand-livre', 'grand_livre_' + new Date().toISOString().slice(0,10) + '.xlsx');
+        } else {
+            var token = localStorage.getItem('sourougnon_token') || '';
+            window.open('/api/comptabilite/export-grand-livre?token=' + encodeURIComponent(token), '_blank');
+        }
     };
 
     window.exportEtatsFinanciers = function () {
-        var token = localStorage.getItem('sourougnon_token') || '';
-        window.open('/api/comptabilite/export-etats-financiers?token=' + encodeURIComponent(token), '_blank');
+        if (typeof apiDownload === 'function') {
+            apiDownload('/comptabilite/export-etats-financiers', 'etats_financiers_' + new Date().toISOString().slice(0,10) + '.xlsx');
+        } else {
+            var token = localStorage.getItem('sourougnon_token') || '';
+            window.open('/api/comptabilite/export-etats-financiers?token=' + encodeURIComponent(token), '_blank');
+        }
     };
 })();
