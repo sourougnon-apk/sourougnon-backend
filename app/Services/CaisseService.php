@@ -87,14 +87,14 @@ class CaisseService
             $user = User::find($userId);
             $role = $user?->role;
             $type = $role === 'gerante' ? 'generale' : ($role === 'chef_agence' ? 'agence' : 'agent');
-            $agenceId = Agence::first()?->id;
+            $agenceId = $user?->agence_id;
             $precedente = Caisse::where('user_id', $userId)->where('statut', 'fermee')->orderByDesc('date_fermeture')->first();
             $caisse = Caisse::create([
                 'uuid' => Str::uuid(),
                 'user_id' => $userId,
                 'date_ouverture' => $dateOuverture,
                 'periode' => $periode,
-                'solde_initial' => $precedente?->solde_reel ?? 0,
+                'solde_initial' => $precedente?->solde_reel ?? $precedente?->solde_theorique ?? 0,
                 'statut' => 'ouverte',
                 'type_caisse' => $type,
                 'agence_id' => $agenceId,
