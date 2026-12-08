@@ -98,3 +98,10 @@ et ne peut plus annuler.
 **Impact** : toutes les écritures de vente **antérieures au 8/12/2026** ont `montant_ht`, `montant_tva`, `montant_ttc` à NULL malgré `taux_tva=18.00`. Le `Journal.fillable` ne contenait pas ces champs.
 **Correctif** : script de rattrapage après sauvegarde — pour chaque écriture 411000/701000 avec `montant_ht IS NULL`, calculer `ht = montant / 1.18`, `tva = montant - ht`, `ttc = montant`, puis UPDATE. Idempotent.
 **Effort** : 15 min + sauvegarde. À faire dans le cadre de D2 (rattrapage historique).
+
+### 1.6 Paiements partiels non comptabilisés
+**Impact** : `ecrireRecouvrement` ignore les recouvrements `statut='partiel'` (early return `if ($recouvrement->statut !== 'paye')`). Un paiement partiel crée un mouvement caisse mais **aucune écriture journal**. Le chiffre d'affaires (411000/701000) et la caisse (521000) divergent sur les partiels.
+**Origine** : comportement hérité, présent aussi dans `AgentSpaceController::encaisser` (Android).
+**Décision** : à trancher avec le comptable — un paiement partiel est un encaissement réel, il devrait générer une écriture `521000/411000` pour le montant reçu.
+**Correctif possible** : `if (!in_array($recouvrement->statut, ['paye','partiel'])) return;` dans `ecrireRecouvrement`, puis rattrapage historique des partiels existants.
+**Effort** : 5 min patch + 15 min rattrapage.
