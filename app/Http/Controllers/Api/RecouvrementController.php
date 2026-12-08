@@ -4,7 +4,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Recouvrement;
 use App\Models\Vente;
 use App\Models\User;
+use App\Services\CaisseService;
+use App\Services\ComptabiliteService;
+use App\Services\NotificationService;
+use App\Services\PaiementService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class RecouvrementController extends Controller
@@ -38,6 +43,7 @@ class RecouvrementController extends Controller
             'agent_id' => 'required|exists:users,uuid',
             'montant' => 'required|numeric|min:0',
             'mode_paiement' => 'required|in:especes,mobile,autre',
+            'statut' => 'nullable|in:paye,partiel,refus,absent,promesse',
         ]);
 
         $vente = Vente::where('uuid', $request->vente_id)->firstOrFail();
@@ -47,30 +53,47 @@ class RecouvrementController extends Controller
             return response()->json(['error' => 'Cette vente est terminée ou annulée.'], 422);
         }
 
-        $recouvrement = Recouvrement::create([
-            'uuid' => Str::uuid(),
-            'vente_id' => $vente->id,
-            'agent_id' => $agent->id,
-            'montant' => $request->montant,
-            'date_recouvrement' => $request->date_recouvrement ?? now()->toDateString(),
-            'mode_paiement' => $request->mode_paiement,
-            'statut' => $request->statut ?? 'paye',
-            'commentaire' => $request->commentaire ?? null,
-            'synced' => true,
-        ]);
+        $statut = $request->statut ?? 'paye';
+        $montant = (float) $request->montant;
 
-        // Vérifier si la vente est soldée
-        $totalPaye = $vente->totalPaye();
-        if ($totalPaye >= $vente->montant_total) {
-            $vente->update(['statut' => 'termine']);
+        if (in_array($statut, ['paye', 'partiel']) && $montant <= 0) {
+            return response()->json(['error' => 'Le montant doit être supérieur à 0 pour un paiement payé ou partiel.'], 422);
         }
 
-        return response()->json([
-            'success' => true,
-            'uuid' => $recouvrement->uuid,
-            'reste_a_payer' => $vente->resteAPayer(),
-            'vente_terminee' => $vente->statut === 'termine',
-        ], 201);
+        return DB::transaction(function () use ($request, $vente, $agent, $statut, $montant) {
+            $recouvrement = Recouvrement::create([
+                'uuid' => Str::uuid(),
+                'vente_id' => $vente->id,
+                'agent_id' => $agent->id,
+                'montant' => $montant,
+                'date_recouvrement' => $request->date_recouvrement ?? now()->toDateString(),
+                'mode_paiement' => $request->mode_paiement,
+                'statut' => $statut,
+                'commentaire' => $request->commentaire ?? null,
+                'synced' => true,
+            ]);
+
+            PaiementService::affecterPaiement($recouvrement);
+
+            if (in_array($statut, ['paye', 'partiel']) && $montant > 0) {
+                CaisseService::enregistrerRecouvrement($recouvrement);
+                ComptabiliteService::ecrireRecouvrement($recouvrement);
+            }
+
+            $totalPaye = $vente->totalPaye();
+            if ($totalPaye >= $vente->montant_total) {
+                $vente->update(['statut' => 'termine']);
+            }
+
+            NotificationService::generer();
+
+            return response()->json([
+                'success' => true,
+                'uuid' => $recouvrement->uuid,
+                'reste_a_payer' => $vente->resteAPayer(),
+                'vente_terminee' => $vente->statut === 'termine',
+            ], 201);
+        });
     }
 
     public function show(string $uuid)
@@ -91,28 +114,42 @@ class RecouvrementController extends Controller
         $agent = User::where('uuid', $request->agent_id)->firstOrFail();
         $resultats = [];
 
-        foreach ($request->paiements as $p) {
-            $vente = Vente::where('uuid', $p['vente_id'])->firstOrFail();
-            if ($vente->statut !== 'en_cours') continue;
+        DB::transaction(function () use ($request, $agent, &$resultats) {
+            foreach ($request->paiements as $p) {
+                $vente = Vente::where('uuid', $p['vente_id'])->firstOrFail();
+                if ($vente->statut !== 'en_cours') continue;
 
-            $rec = Recouvrement::create([
-                'uuid' => Str::uuid(),
-                'vente_id' => $vente->id,
-                'agent_id' => $agent->id,
-                'montant' => $p['montant'],
-                'date_recouvrement' => $p['date_recouvrement'] ?? now()->toDateString(),
-                'mode_paiement' => $p['mode_paiement'] ?? 'especes',
-                'statut' => $p['statut'],
-                'commentaire' => $p['commentaire'] ?? null,
-                'synced' => true,
-            ]);
+                $statut = $p['statut'];
+                $montant = (float) $p['montant'];
 
-            if ($p['statut'] === 'paye' && $vente->totalPaye() >= $vente->montant_total) {
-                $vente->update(['statut' => 'termine']);
+                $rec = Recouvrement::create([
+                    'uuid' => Str::uuid(),
+                    'vente_id' => $vente->id,
+                    'agent_id' => $agent->id,
+                    'montant' => $montant,
+                    'date_recouvrement' => $p['date_recouvrement'] ?? now()->toDateString(),
+                    'mode_paiement' => $p['mode_paiement'] ?? 'especes',
+                    'statut' => $statut,
+                    'commentaire' => $p['commentaire'] ?? null,
+                    'synced' => true,
+                ]);
+
+                PaiementService::affecterPaiement($rec);
+
+                if (in_array($statut, ['paye', 'partiel']) && $montant > 0) {
+                    CaisseService::enregistrerRecouvrement($rec);
+                    ComptabiliteService::ecrireRecouvrement($rec);
+                }
+
+                if ($statut === 'paye' && $vente->totalPaye() >= $vente->montant_total) {
+                    $vente->update(['statut' => 'termine']);
+                }
+
+                $resultats[] = ['vente_uuid' => $vente->uuid, 'success' => true, 'reste' => $vente->resteAPayer()];
             }
+        });
 
-            $resultats[] = ['vente_uuid' => $vente->uuid, 'success' => true, 'reste' => $vente->resteAPayer()];
-        }
+        NotificationService::generer();
 
         return response()->json(['success' => true, 'nb_traites' => count($resultats), 'details' => $resultats]);
     }
