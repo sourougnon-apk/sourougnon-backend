@@ -190,15 +190,7 @@
                     '</div>';
 
                 // Ajouter les sections secondaire et consolidée
-                var sec = document.createElement('div');
-                sec.id = 'compta-secondaire-content';
-                var cons = document.createElement('div');
-                cons.id = 'compta-consolidee-content';
-                conteneur.appendChild(sec);
-                conteneur.appendChild(cons);
-                loadComptabiliteSecondaire();
-                loadComptabiliteConsolidee();
-
+                // Sections 'secondaire' et 'consolidee' retirees (reservees a la gerante)
                 // Pagination
                 var boutonPrecedent = document.getElementById('journal-page-precedente');
                 var boutonSuivant = document.getElementById('journal-page-suivante');

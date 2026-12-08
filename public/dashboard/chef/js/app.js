@@ -127,6 +127,7 @@ function loadPage(page) {
         'epargnes': loadEpargnes,
         'penalites': loadPenalites,
         'rapports': loadRapports,
+        'comptabilite': loadComptabilite,
         'parametres': loadParametres,
     };
     if (funcs[page]) funcs[page](c);
