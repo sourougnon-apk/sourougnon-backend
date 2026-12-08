@@ -1,11 +1,15 @@
 <?php
 namespace App\Http\Controllers\Api;
+use App\Exports\EtatsFinanciersExport;
+use App\Exports\GrandLivreExport;
+use App\Exports\JournalExport;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Models\Vente;
 use App\Models\Recouvrement;
 use App\Models\Produit;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ComptabiliteController extends Controller
 {
@@ -169,52 +173,20 @@ class ComptabiliteController extends Controller
 
     public function exportJournal(Request $request)
     {
-        $journal = $this->journal($request);
-        $ecritures = $journal->original['donnees'] ?? $journal->original ?? [];
-
-        $filename = 'journal_comptable_' . now()->format('Ymd_His') . '.csv';
-        $path = storage_path('app/public/' . $filename);
-
-        $f = fopen($path, 'w');
-        fputcsv($f, ['Date', 'Numéro', 'Compte débit', 'Compte crédit', 'Libellé', 'Montant', 'Référence']);
-        foreach ($ecritures as $e) {
-            fputcsv($f, [$e['date_ecriture'], $e['numero_ecriture'], $e['compte_debit'], $e['compte_credit'], $e['libelle'], $e['montant'], $e['reference']]);
-        }
-        fclose($f);
-
-        return response()->download($path, $filename)->deleteFileAfterSend(true);
+        $filename = 'journal_comptable_' . now()->format('Ymd_His') . '.xlsx';
+        return Excel::download(new JournalExport($request), $filename);
     }
 
     public function exportGrandLivre(Request $request)
     {
-        $grandLivre = $this->grandLivre($request)->original ?? [];
-        $filename = 'grand_livre_' . now()->format('Ymd_His') . '.csv';
-        $path = storage_path('app/public/' . $filename);
-        $f = fopen($path, 'w');
-        fputcsv($f, ['Compte', 'Libellé', 'Débit', 'Crédit', 'Solde']);
-        foreach ($grandLivre as $ligne) {
-            fputcsv($f, [$ligne['compte'], $ligne['libelle'], $ligne['debit'], $ligne['credit'], $ligne['solde']]);
-        }
-        fclose($f);
-        return response()->download($path, $filename)->deleteFileAfterSend(true);
+        $filename = 'grand_livre_' . now()->format('Ymd_His') . '.xlsx';
+        return Excel::download(new GrandLivreExport($request), $filename);
     }
 
     public function exportEtatsFinanciers(Request $request)
     {
-        $etats = $this->etatsFinanciers($request)->original ?? [];
-        $filename = 'etats_financiers_' . now()->format('Ymd_His') . '.csv';
-        $path = storage_path('app/public/' . $filename);
-        $f = fopen($path, 'w');
-        fputcsv($f, ['Indicateur', 'Valeur']);
-        fputcsv($f, ['Chiffre d\'affaires', $etats['compte_resultat']['chiffre_affaires'] ?? 0]);
-        fputcsv($f, ['Encaissements', $etats['compte_resultat']['encaissements'] ?? 0]);
-        fputcsv($f, ['Charges', $etats['compte_resultat']['charges'] ?? 0]);
-        fputcsv($f, ['Bénéfice brut', $etats['compte_resultat']['benefice_brut'] ?? 0]);
-        fputcsv($f, ['Valeur stock', $etats['compte_resultat']['valeur_stock'] ?? 0]);
-        fputcsv($f, ['Actif total', $etats['bilan_synthetique']['actif_total'] ?? 0]);
-        fputcsv($f, ['Passif total', $etats['bilan_synthetique']['passif_total'] ?? 0]);
-        fclose($f);
-        return response()->download($path, $filename)->deleteFileAfterSend(true);
+        $filename = 'etats_financiers_' . now()->format('Ymd_His') . '.xlsx';
+        return Excel::download(new EtatsFinanciersExport($request), $filename);
     }
 
     private function libelleCompte(string $compte): string { return match(substr($compte, 0, 3)) { '411' => 'Clients', '521' => 'Caisse', '701' => 'Ventes', '601' => 'Charges', default => 'Compte ' . $compte }; }
