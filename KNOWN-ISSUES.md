@@ -80,3 +80,21 @@ et ne peut plus annuler.
 **Contexte** : le bug `renderPanier()` → `renderPanierUI()` a révélé qu'il peut y avoir d'autres appels de fonctions renommées sans mise à jour.
 **Correctif** : un script d'analyse statique qui filtre les méthodes DOM, constructeurs natifs, et clés JS pour ne garder que les appels de fonctions applicatives orphelines. Effort : 30-45 min.
 **Risque si non traité** : un autre bouton peut planter silencieusement (ReferenceError en console, sans action utilisateur).
+
+## Priorité 1 — Bugs latents à corriger
+
+### 1.3 `contrepasserVente` absente → remboursements cassés
+**Impact** : `RemboursementController::valider` appelle `ComptabiliteService::contrepasserVente()` qui n'existe pas. Toute validation de remboursement → 500. Les étapes 2-3 (échéances annulées, recouvrements remboursés) sont déjà exécutées avant le crash → état incohérent.
+**État actuel** : 0 demande en attente, donc rien de cassé.
+**Correctif** : créer `contrepasserVente` (écriture inverse de `ecrireVenteCredit` + recouvrements), envelopper les 5 étapes de `RemboursementController::valider` dans `DB::transaction`, idempotence par référence `CONTR-{vente_id}`.
+**Effort** : 30 min.
+
+### 1.4 `VenteController::store` — route orpheline et incomplète
+**Impact** : `POST /api/ventes` est ouvert à `chef_agence,gerante` mais aucun écran ne l'utilise. Le code crée un recouvrement auto pour les ventes comptant sans appeler `ComptabiliteService` ni `CaisseService`. Les 7 ventes comptant historiques (agent=gérante, created_by=NULL, client_comptant_id 17-23) viennent probablement d'une version antérieure de ce code.
+**Correctif** : soit supprimer la route, soit la sécuriser entièrement (ajouter appels compta + caisse + transaction). Effort : 30 min.
+**Priorité** : basse (aucun impact tant qu'aucun écran ne l'appelle).
+
+### 1.5 Écritures comptables historiques sans ventilation TVA
+**Impact** : toutes les écritures de vente **antérieures au 8/12/2026** ont `montant_ht`, `montant_tva`, `montant_ttc` à NULL malgré `taux_tva=18.00`. Le `Journal.fillable` ne contenait pas ces champs.
+**Correctif** : script de rattrapage après sauvegarde — pour chaque écriture 411000/701000 avec `montant_ht IS NULL`, calculer `ht = montant / 1.18`, `tva = montant - ht`, `ttc = montant`, puis UPDATE. Idempotent.
+**Effort** : 15 min + sauvegarde. À faire dans le cadre de D2 (rattrapage historique).
