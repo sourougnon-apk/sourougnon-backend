@@ -9,9 +9,40 @@ use Illuminate\Http\Request;
 
 class ComptabiliteController extends Controller
 {
+    /**
+     * Applique un filtre par agence sur une requête Journal.
+     * Chef agence : force son agence.
+     * Gérante : optionnel via ?agence_id=N ; sans valeur, aucun filtre.
+     */
+    private function appliquerFiltreAgence($query, Request $request)
+    {
+        $user = $request->user();
+        if (!$user) return $query;
+
+        $agenceId = null;
+        if ($user->role === 'chef_agence' && $user->agence_id) {
+            $agenceId = (int) $user->agence_id;
+        } elseif ($user->role === 'gerante' && $request->filled('agence_id')) {
+            $agenceId = (int) $request->agence_id;
+        }
+
+        if ($agenceId === null) return $query;
+
+        $venteIds = \App\Models\Vente::where('agence_id', $agenceId)->pluck('id');
+        $recIds = \App\Models\Recouvrement::where('agence_id', $agenceId)->pluck('id');
+        $mvtIds = \App\Models\MouvementCaisse::where('agence_id', $agenceId)->pluck('id');
+
+        return $query->where(function($q) use ($venteIds, $recIds, $mvtIds) {
+            $q->whereIn('vente_id', $venteIds)
+              ->orWhereIn('recouvrement_id', $recIds)
+              ->orWhereIn('mouvement_caisse_id', $mvtIds);
+        });
+    }
+
     public function journal(Request $request)
     {
         $query = Journal::where('type_compta', 'principale')->orderByDesc('date_ecriture')->orderByDesc('id');
+        $query = $this->appliquerFiltreAgence($query, $request);
         if ($request->compte) $query->where(function($q) use ($request) { $q->where('compte_debit', $request->compte)->orWhere('compte_credit', $request->compte); });
         if ($request->date_debut) $query->whereDate('date_ecriture', '>=', $request->date_debut);
         if ($request->date_fin) $query->whereDate('date_ecriture', '<=', $request->date_fin);
@@ -32,7 +63,9 @@ class ComptabiliteController extends Controller
 
     public function grandLivre(Request $request)
     {
-        $journals = Journal::where('type_compta', 'principale')->orderBy('compte_debit')->orderBy('date_ecriture')->get();
+        $query = Journal::where('type_compta', 'principale')->orderBy('compte_debit')->orderBy('date_ecriture');
+        $query = $this->appliquerFiltreAgence($query, $request);
+        $journals = $query->get();
         $comptes = [];
         foreach ($journals as $j) {
             $debit = $j->compte_debit;
@@ -48,8 +81,13 @@ class ComptabiliteController extends Controller
 
     public function balance(Request $request)
     {
-        $debits = Journal::where('type_compta', 'principale')->selectRaw('compte_debit AS compte, SUM(montant) AS total')->groupBy('compte_debit')->pluck('total', 'compte');
-        $credits = Journal::where('type_compta', 'principale')->selectRaw('compte_credit AS compte, SUM(montant) AS total')->groupBy('compte_credit')->pluck('total', 'compte');
+        $qDebits = Journal::where('type_compta', 'principale')->selectRaw('compte_debit AS compte, SUM(montant) AS total');
+        $qDebits = $this->appliquerFiltreAgence($qDebits, $request);
+        $debits = $qDebits->groupBy('compte_debit')->pluck('total', 'compte');
+
+        $qCredits = Journal::where('type_compta', 'principale')->selectRaw('compte_credit AS compte, SUM(montant) AS total');
+        $qCredits = $this->appliquerFiltreAgence($qCredits, $request);
+        $credits = $qCredits->groupBy('compte_credit')->pluck('total', 'compte');
 
         $totalDebit = $debits->sum();
         $totalCredit = $credits->sum();
@@ -68,14 +106,50 @@ class ComptabiliteController extends Controller
         $debut = $request->date_debut ?? now()->startOfMonth()->toDateString();
         $fin = $request->date_fin ?? now()->toDateString();
 
-        $ventesActives = Vente::actives()->whereDate('date_debut', '>=', $debut)->whereDate('date_debut', '<=', $fin);
-        $chiffreAffaires = $ventesActives->sum('montant_total');
-        $encaissements = Recouvrement::where('statut', 'paye')->whereDate('date_recouvrement', '>=', $debut)->whereDate('date_recouvrement', '<=', $fin)->sum('montant');
-        
-        $valeurStock = Produit::where('actif', true)->get()->sum(fn($p) => $p->stock * $p->prix_achat);
-        
-        $charges = Journal::where('compte_debit', 'like', '601%')->whereDate('date_ecriture', '>=', $debut)->whereDate('date_ecriture', '<=', $fin)->sum('montant');
-        
+        $user = $request->user();
+        $agenceId = null;
+        if ($user && $user->role === 'chef_agence' && $user->agence_id) {
+            $agenceId = (int) $user->agence_id;
+        } elseif ($user && $user->role === 'gerante' && $request->filled('agence_id')) {
+            $agenceId = (int) $request->agence_id;
+        }
+
+        // Chiffre d'affaires : ventes filtrées par agence si besoin
+        $ventesQuery = Vente::actives()
+            ->whereDate('date_debut', '>=', $debut)
+            ->whereDate('date_debut', '<=', $fin);
+        if ($agenceId !== null) {
+            $ventesQuery->where('agence_id', $agenceId);
+        }
+        $chiffreAffaires = $ventesQuery->sum('montant_total');
+
+        // Encaissements : recouvrements filtrés
+        $recQuery = Recouvrement::where('statut', 'paye')
+            ->whereDate('date_recouvrement', '>=', $debut)
+            ->whereDate('date_recouvrement', '<=', $fin);
+        if ($agenceId !== null) {
+            $recQuery->where('agence_id', $agenceId);
+        }
+        $encaissements = $recQuery->sum('montant');
+
+        // Charges : journal filtré par agence
+        $chargesQuery = Journal::where('compte_debit', 'like', '601%')
+            ->whereDate('date_ecriture', '>=', $debut)
+            ->whereDate('date_ecriture', '<=', $fin);
+        $chargesQuery = $this->appliquerFiltreAgence($chargesQuery, $request);
+        $charges = $chargesQuery->sum('montant');
+
+        // Valeur du stock : par agence si filtre, globale sinon
+        if ($agenceId !== null) {
+            $valeurStock = \DB::table('stocks_agences')
+                ->join('produits', 'produits.id', '=', 'stocks_agences.produit_id')
+                ->where('stocks_agences.agence_id', $agenceId)
+                ->where('produits.actif', true)
+                ->sum(\DB::raw('stocks_agences.quantite * produits.prix_achat'));
+        } else {
+            $valeurStock = Produit::where('actif', true)->get()->sum(fn($p) => $p->stock * $p->prix_achat);
+        }
+
         $beneficeBrut = $chiffreAffaires - $charges;
 
         return response()->json([
