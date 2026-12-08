@@ -105,3 +105,9 @@ et ne peut plus annuler.
 **Décision** : à trancher avec le comptable — un paiement partiel est un encaissement réel, il devrait générer une écriture `521000/411000` pour le montant reçu.
 **Correctif possible** : `if (!in_array($recouvrement->statut, ['paye','partiel'])) return;` dans `ecrireRecouvrement`, puis rattrapage historique des partiels existants.
 **Effort** : 5 min patch + 15 min rattrapage.
+
+### 1.7 Modèles sans `$fillable` complet (leçon D4-a)
+**Impact** : `Caisse::$fillable` n'incluait pas `agence_id`, `type_caisse`, `caisse_parente_id`. Résultat : `Caisse::create(['agence_id' => X])` ignorait silencieusement le champ, créant des caisses avec `agence_id=NULL`. 30/43 caisses historiques étaient dans cet état.
+**Leçon** : tout ajout de colonne à une table doit systématiquement vérifier que le `$fillable` du modèle correspondant est à jour. Sinon les `create()` / `update()` de masse échouent silencieusement.
+**Vérification systématique** : `grep "protected \$fillable" app/Models/*.php` doit correspondre aux `SHOW COLUMNS` de chaque table.
+**Correctif appliqué** : `Caisse::$fillable` corrigé (commit D4-a).
