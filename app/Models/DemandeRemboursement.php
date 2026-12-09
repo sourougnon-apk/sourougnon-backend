@@ -12,6 +12,7 @@ class DemandeRemboursement extends Model
         'uuid', 'vente_id', 'demandeur_id', 'validateur_id',
         'montant_credit_paye', 'montant_rembourse', 'montant_epargne_rembourse',
         'statut', 'commentaire_gerante', 'date_validation',
+        'motif_demande', 'motif_validation',
     ];
 
     protected $casts = [

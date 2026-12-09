@@ -48,7 +48,7 @@ class RemboursementController extends Controller
         $demande = DemandeRemboursement::create([
             'uuid' => Str::uuid(),
             'vente_id' => $vente->id,
-            'demandeur_id' => auth()->id(),
+            'demandeur_id' => $request->user()->id,
             'montant_credit_paye' => $vente->montantCreditPaye(),
             'montant_rembourse' => round($vente->montantCreditPaye() * 0.5, 2),
             'montant_epargne_rembourse' => $vente->montantEpargnePaye(),
@@ -83,7 +83,7 @@ class RemboursementController extends Controller
                     \App\Models\MouvementStock::create([
                         'uuid' => Str::uuid(),
                         'produit_id' => $vp->produit_id,
-                        'user_id' => auth()->id(),
+                        'user_id' => $request->user()->id,
                         'type' => 'retour',
                         'action' => 'remboursement',
                         'quantite' => $vp->quantite,
@@ -107,8 +107,8 @@ class RemboursementController extends Controller
                 ->update(['statut' => 'rembourse']);
 
             // 4. Comptabilité
-            ComptabiliteService::contrepasserVente($vente, auth()->id());
-            ComptabiliteService::ecrireRemboursement($vente, $demande, auth()->id());
+            ComptabiliteService::contrepasserVente($vente, $request->user()->id);
+            ComptabiliteService::ecrireRemboursement($vente, $demande, $request->user()->id);
 
             // 5. Vente annulée
             $vente->update([
@@ -118,7 +118,7 @@ class RemboursementController extends Controller
 
             $demande->update([
                 'statut' => 'validee',
-                'validateur_id' => auth()->id(),
+                'validateur_id' => $request->user()->id,
                 'date_validation' => now(),
                 'motif_validation' => $request->input('motif_validation') ?? $request->input('commentaire'),
             ]);
@@ -143,7 +143,7 @@ class RemboursementController extends Controller
 
         $demande->update([
             'statut' => 'rejetee',
-            'validateur_id' => auth()->id(),
+            'validateur_id' => $request->user()->id,
             'date_validation' => now(),
             'motif_validation' => $request->input('motif_validation') ?? $request->input('commentaire'),
         ]);
