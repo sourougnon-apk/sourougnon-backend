@@ -105,14 +105,63 @@ class CaisseService
 
     public static function recalculer(Caisse $caisse): void
     {
-        $mouvements = $caisse->mouvements()->whereNotIn('statut_validation', ['en_attente','rejete'])->get();
-        $caisse->total_encaissements = $mouvements->where('type', 'encaissement')->sum('montant');
-        $caisse->total_decaissements = $mouvements->whereIn('type', ['decaissement', 'salaire'])->sum('montant');
-        $caisse->total_salaires = $mouvements->where('type', 'salaire')->sum('montant');
-        $caisse->total_epargnes = $mouvements->where('type', 'epargne')->sum('montant');
-        $caisse->total_penalites = $mouvements->where('type', 'penalite')->sum('montant');
-        $totalRestitutions = $mouvements->where('type', 'restitution_epargne')->sum('montant');
-        $caisse->solde_theorique = $caisse->solde_initial + $caisse->total_encaissements + $caisse->total_epargnes + $caisse->total_penalites - $caisse->total_decaissements - $totalRestitutions;
+        // Règle multi-rôles :
+        //  - caisse agent    : reflète le terrain (en_attente + valide comptés)
+        //  - caisse agence   : ne compte que le validé (chef reçoit après remise)
+        //  - caisse generale : ne compte que le validé (Gérante)
+        $type = $caisse->type_caisse ?: 'agent';
+
+        $base = $caisse->mouvements();
+
+        if ($type === 'agent') {
+            $mvts = (clone $base)->where('statut_validation', '!=', 'rejete')->get();
+            $totalEnc  = $mvts->where('type','encaissement')->sum('montant');
+            $totalEpar = $mvts->where('type','epargne')->sum('montant');
+            $totalPen  = $mvts->where('type','penalite')->sum('montant');
+            $totalRem  = $mvts->where('type','remise')->sum('montant');
+            $totalDec  = $mvts->whereIn('type',['decaissement','salaire'])->sum('montant');
+            $totalRest = $mvts->where('type','restitution_epargne')->sum('montant');
+
+            $caisse->total_encaissements = $totalEnc;
+            $caisse->total_decaissements = $totalDec;
+            $caisse->total_salaires      = $mvts->where('type','salaire')->sum('montant');
+            $caisse->total_epargnes      = $totalEpar;
+            $caisse->total_penalites     = $totalPen;
+            $caisse->solde_theorique = (float) $caisse->solde_initial
+                + $totalEnc + $totalEpar + $totalPen
+                - $totalRem - $totalDec - $totalRest;
+
+        } elseif ($type === 'agence') {
+            $mvts = (clone $base)->where('statut_validation','valide')->get();
+            $totalVers = $mvts->where('type','versement')->sum('montant');
+            $totalDec  = $mvts->whereIn('type',['decaissement','salaire'])->sum('montant');
+
+            $caisse->total_encaissements = $totalVers;
+            $caisse->total_decaissements = $totalDec;
+            $caisse->total_salaires      = $mvts->where('type','salaire')->sum('montant');
+            $caisse->total_epargnes      = 0;
+            $caisse->total_penalites     = 0;
+            $caisse->solde_theorique = (float) $caisse->solde_initial + $totalVers - $totalDec;
+
+        } else { // generale
+            $mvts = (clone $base)->where('statut_validation','valide')->get();
+            $totalEnc  = $mvts->where('type','encaissement')->sum('montant');
+            $totalVers = $mvts->where('type','versement')->sum('montant');
+            $totalEpar = $mvts->where('type','epargne')->sum('montant');
+            $totalPen  = $mvts->where('type','penalite')->sum('montant');
+            $totalDec  = $mvts->whereIn('type',['decaissement','salaire'])->sum('montant');
+            $totalRest = $mvts->where('type','restitution_epargne')->sum('montant');
+
+            $caisse->total_encaissements = $totalEnc + $totalVers;
+            $caisse->total_decaissements = $totalDec;
+            $caisse->total_salaires      = $mvts->where('type','salaire')->sum('montant');
+            $caisse->total_epargnes      = $totalEpar;
+            $caisse->total_penalites     = $totalPen;
+            $caisse->solde_theorique = (float) $caisse->solde_initial
+                + $totalEnc + $totalVers + $totalEpar + $totalPen
+                - $totalDec - $totalRest;
+        }
+
         $caisse->save();
     }
 }
