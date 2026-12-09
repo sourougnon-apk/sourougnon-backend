@@ -111,3 +111,20 @@ et ne peut plus annuler.
 **Leçon** : tout ajout de colonne à une table doit systématiquement vérifier que le `$fillable` du modèle correspondant est à jour. Sinon les `create()` / `update()` de masse échouent silencieusement.
 **Vérification systématique** : `grep "protected \$fillable" app/Models/*.php` doit correspondre aux `SHOW COLUMNS` de chaque table.
 **Correctif appliqué** : `Caisse::$fillable` corrigé (commit D4-a).
+
+### 1.8 Recalcul global des caisses (D4-c accidentel)
+**Contexte** : lors du diagnostic D4-c, la méthode `recalculer()` a été appelée via `clone` sur chaque caisse. Or `recalculer()` sauvegarde (`$caisse->save()`), donc le `clone` en Eloquent conservant l'ID a modifié les vraies lignes. Les 43 caisses ont donc été recalculées et persistées.
+**Impact** : 18 caisses modifiées (delta global +223 930,23 FCFA). Les valeurs sont celles du nouveau multi-rôles, cohérentes avec les totaux consolidés (Mensah 220 050, Chef 100 500, Gérante 196 000 — tous stables).
+**Backup disponible** : `/home/sourougnon/backups/caisses_20261208_200358.json`
+**Leçon** : pour un diagnostic, ne jamais appeler une méthode qui contient `save()`. Utiliser une copie indépendante (`$copie = $caisse->replicate(); $copie->id = null;`) ou une méthode dédiée `calculerSansSauvegarder()`.
+
+### 1.9 Caisse 14 : remise valide sans `remise_id`
+**Impact** : caisse 14 (Mensah, 2026-08-24) contient 1 mouvement `remise valide 5000` avec `remise_id=NULL`. La caisse 15 (Chef, même date) contient 1 mouvement `versement valide 5000` avec même référence `REMISE-NJG6HRCL`, également `remise_id=NULL`.
+**Effet** : la remise a été validée côté chef (`versement valide`) mais le lien `remise_id` n'a pas été propagé côté agent.
+**Correctif** : à investiguer — soit bug historique dans `validerRemise` (avant 4b08d8f), soit remise créée manuellement hors flux normal. Effort : 15 min + test.
+**Priorité** : basse (données historiques figées).
+
+### 1.10 Caisses négatives (comportement attendu)
+**Impact** : caisse 14 (-5 000), caisse 36 (-17 000) — toutes deux pour Mensah. Représentent une remise déclarée un jour où l'agent n'a pas encaissé sur la même caisse journalière.
+**Comportement** : **attendu** par la règle D4 (caisse agent reflète le terrain). Le négatif signifie « l'agent doit au système ce jour-là ». Compensé par d'autres caisses de l'agent (Mensah total consolidé 220 050 stable).
+**Aucune action** — documenter comme fonctionnel.
