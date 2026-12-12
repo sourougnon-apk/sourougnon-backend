@@ -30,6 +30,7 @@ class Vente extends Model
     public function penalites() { return $this->hasMany(Penalite::class); }
     public function echeances() { return $this->hasMany(Echeance::class)->orderBy('date_echeance'); }
     public function demandeRemboursement() { return $this->hasOne(DemandeRemboursement::class); }
+    public function epargnes() { return $this->hasMany(Epargne::class); }
 
     public function ratioEpargne(): float
     {
@@ -38,7 +39,7 @@ class Vente extends Model
 
     public function montantEpargnePaye(): float
     {
-        return round($this->totalPaye() * $this->ratioEpargne(), 2);
+        return (float) $this->epargnes()->where('statut', 'collecte')->sum('montant');
     }
 
     public function montantCreditPaye(): float
@@ -50,7 +51,7 @@ class Vente extends Model
 
     public function totalPaye(): float
     {
-        return $this->recouvrements()->where('statut', 'paye')->sum('montant');
+        return $this->recouvrements()->whereIn('statut', ['paye', 'partiel'])->sum('montant');
     }
     public function resteAPayer(): float
     {
