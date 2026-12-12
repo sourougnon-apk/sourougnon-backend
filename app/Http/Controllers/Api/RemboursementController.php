@@ -51,7 +51,7 @@ class RemboursementController extends Controller
             'demandeur_id' => $request->user()->id,
             'montant_credit_paye' => $vente->montantCreditPaye(),
             'montant_rembourse' => round($vente->montantCreditPaye() * 0.5, 2),
-            'montant_epargne_rembourse' => $vente->montantEpargnePaye(),
+            'montant_epargne_rembourse' => round($vente->montantEpargnePaye() * 0.5, 2),
             'statut' => 'en_attente',
             'motif_demande' => $request->input('motif'),
         ]);
@@ -109,6 +109,38 @@ class RemboursementController extends Controller
             // 4. Comptabilité
             ComptabiliteService::contrepasserVente($vente, $request->user()->id);
             ComptabiliteService::ecrireRemboursement($vente, $demande, $request->user()->id);
+
+            // 4.5. Restitution automatique des épargnes (50% rendu, statut consommé)
+            $caisseAgent = \App\Services\CaisseService::getCaisseActive($vente->agent_id, 'jour');
+            $epargneRestituee = false;
+            foreach ($vente->epargnes()->whereIn('statut', ['collecte','a_restituer','en_restitution'])->get() as $epargne) {
+                $montantRendu = round((float) $epargne->montant * 0.5, 2);
+                if ($montantRendu > 0) {
+                    $mvt = \App\Models\MouvementCaisse::create([
+                        'uuid' => Str::uuid(),
+                        'caisse_id' => $caisseAgent->id,
+                        'user_id' => $vente->agent_id,
+                        'type' => 'restitution_epargne',
+                        'montant' => $montantRendu,
+                        'reference' => 'REST-' . substr($epargne->uuid, 0, 8),
+                        'motif' => 'Restitution 50% épargne (remboursement) - ' . ($vente->debiteur->nom ?? 'client'),
+                        'date_mouvement' => now(),
+                        'statut_validation' => 'en_attente',
+                    ]);
+                    $epargne->update([
+                        'statut' => 'recuperee',
+                        'recuperee_par' => auth()->id(),
+                        'date_recuperation' => now(),
+                        'mouvement_caisse_id' => $mvt->id,
+                    ]);
+                    $epargneRestituee = true;
+                } else {
+                    $epargne->update(['statut' => 'recuperee', 'date_recuperation' => now()]);
+                }
+            }
+            if ($epargneRestituee) {
+                \App\Services\CaisseService::recalculer($caisseAgent);
+            }
 
             // 5. Vente annulée
             $vente->update([

@@ -111,6 +111,46 @@ class ComptabiliteService
         ]);
     }
 
+    /**
+     * Contre-passe toutes les écritures comptables liées à une vente (annulation).
+     * Idempotent : skip les écritures déjà contre-passées (CONTR-*) et les remboursements (RMB-*).
+     * Exclut les écritures 422000 (épargne hors comptabilité, décision métier).
+     */
+    public static function contrepasserVente(Vente $vente, int $userId): void
+    {
+        $ecritures = Journal::where('vente_id', $vente->id)
+            ->where(function($q) {
+                $q->where('compte_debit', '!=', '422000')
+                  ->where('compte_credit', '!=', '422000');
+            })
+            ->where('reference', 'NOT LIKE', 'CONTR-%')
+            ->where('reference', 'NOT LIKE', 'RMB-%')
+            ->get();
+
+        foreach ($ecritures as $e) {
+            $refContr = 'CONTR-' . $e->reference;
+            if (Journal::where('reference', $refContr)->exists()) {
+                continue;
+            }
+            Journal::create([
+                'uuid' => Str::uuid(),
+                'numero_ecriture' => 'CONTR-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4)),
+                'date_ecriture' => now()->toDateString(),
+                'compte_debit' => $e->compte_credit,
+                'compte_credit' => $e->compte_debit,
+                'montant' => $e->montant,
+                'montant_ht' => $e->montant_ht,
+                'montant_tva' => $e->montant_tva,
+                'montant_ttc' => $e->montant_ttc,
+                'taux_tva' => $e->taux_tva,
+                'libelle' => 'Contre-passation ' . $e->reference,
+                'reference' => $refContr,
+                'vente_id' => $vente->id,
+                'user_id' => $userId,
+            ]);
+        }
+    }
+
     public static function ecrireRemboursement(\App\Models\Vente $vente, \App\Models\DemandeRemboursement $d, int $userId): void
     {
         $num = 'RMB-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
@@ -120,8 +160,8 @@ class ComptabiliteService
             'date_ecriture' => now()->toDateString(),
             'compte_debit' => '411000',
             'compte_credit' => '521000',
-            'montant' => $d->montant_rembourse + $d->montant_epargne_rembourse,
-            'libelle' => 'Remboursement (50% credit + epargne) vente #' . substr($vente->uuid, 0, 8),
+            'montant' => $d->montant_rembourse,
+            'libelle' => 'Remboursement (50% credit) vente #' . substr($vente->uuid, 0, 8),
             'reference' => 'RMB-' . substr($vente->uuid, 0, 8),
             'vente_id' => $vente->id,
             'user_id' => $userId,
