@@ -28,9 +28,8 @@ class EpargneService
             'mouvement_caisse_id' => $mouvement?->id,
         ]);
 
-        if ($mouvement) {
-            ComptabiliteService::ecrireEpargneCollecte($epargne, $mouvement);
-        }
+        // Épargne hors comptabilité : le mouvement caisse suffit comme trace.
+        // Pas d'écriture 521000/422000 (décision métier : épargne = garantie non comptable).
     }
 
     /**
