@@ -239,7 +239,8 @@ class EpargneController extends Controller
         ]);
 
         \App\Services\CaisseService::recalculer($caisse);
-        \App\Services\ComptabiliteService::ecrireRestitutionEpargne($epargne, $mouvement);
+        // Épargne hors comptabilité : le mouvement caisse (restitution_epargne) suffit.
+        // Pas d'écriture 422000/521000 (décision métier).
 
         return response()->json(['success' => true, 'message' => 'Restitution validée.']);
     }
