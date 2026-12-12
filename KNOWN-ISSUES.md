@@ -128,3 +128,21 @@ et ne peut plus annuler.
 **Impact** : caisse 14 (-5 000), caisse 36 (-17 000) — toutes deux pour Mensah. Représentent une remise déclarée un jour où l'agent n'a pas encaissé sur la même caisse journalière.
 **Comportement** : **attendu** par la règle D4 (caisse agent reflète le terrain). Le négatif signifie « l'agent doit au système ce jour-là ». Compensé par d'autres caisses de l'agent (Mensah total consolidé 220 050 stable).
 **Aucune action** — documenter comme fonctionnel.
+
+### 1.11 Ventes terminées avec épargnes en 'collecte'
+**Impact** : certaines ventes `statut='termine'` conservent des épargnes en `statut='collecte'` au lieu de `a_restituer`. Exemple : vente `7ea546c4`, 21 épargnes (5 000 FCFA) toujours en `collecte`.
+**Cause probable** : la vente a été passée à `termine` par une voie qui ne déclenchait pas la bascule des épargnes (ancien code, avant l'ajout de la logique dans `mettreAJourStatutGlobal`).
+**Correctif** : audit des ventes terminées avec épargnes en `collecte`. Pour chaque vente concernée, décider si les épargnes ont été rendues (hors système ?) ou non. Ne rien modifier sans validation métier.
+**Priorité** : basse (comptabilité impactée, mais aucune donnée cassée).
+
+### 1.12 Écritures comptables historiques épargne (422000)
+**Impact** : 16 écritures `521000/422000` (4 800 FCFA) existent dans `journals`, générées avant la décision métier « épargne hors comptabilité ».
+**Décision** : ne pas contre-passer maintenant (base bientôt purgée pour nouveaux tests).
+**Si la base devait survivre** : script `UPDATE journals SET ...` après sauvegarde, pour chaque écriture `521000/422000` → écriture inverse `422000/521000` idempotente.
+**Priorité** : basse (données figées, aucun flux actif).
+
+### 1.13 Épargnes sans statut (-1000 × 2, 25/08)
+**Impact** : 2 épargnes avec `statut=''` (chaîne vide) au lieu de `defalquee`/`collecte` (montant -1000).
+**Cause** : probable défalcation historique créée avant que l'enum statut soit posée.
+**Décision** : laisser tel quel (base bientôt purgée).
+**Priorité** : basse.
