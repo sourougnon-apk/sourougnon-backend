@@ -12,8 +12,12 @@ class ComptabiliteService
     // Enregistrer une écriture pour un recouvrement
     public static function ecrireRecouvrement(Recouvrement $recouvrement): void
     {
-        if ($recouvrement->statut !== 'paye') return;
+        // paye ET partiel sont des encaissements réels ; idempotent par recouvrement_id
+        if (!in_array($recouvrement->statut, ['paye', 'partiel'], true)) return;
+        if ((float) $recouvrement->montant <= 0) return;
+        if (Journal::where('recouvrement_id', $recouvrement->id)->exists()) return;
         $vente = $recouvrement->vente;
+        if (!$vente) return;
         $num = 'ECR-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
         Journal::create([
             'uuid' => Str::uuid(),
