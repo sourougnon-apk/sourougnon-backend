@@ -159,7 +159,21 @@ class AgentSpaceController extends Controller
             return response()->json(['error' => 'Le montant doit être supérieur à 0 pour un paiement payé ou partiel.'], 422);
         }
 
-        $vente = Vente::where('uuid', $request->vente_id)->firstOrFail();
+        $vente = null;
+        $rec = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $user, &$vente) {
+        $vente = Vente::where('uuid', $request->vente_id)->lockForUpdate()->firstOrFail();
+        if (in_array($request->statut, ['paye', 'partiel'])) {
+            if ((float) $request->montant > $vente->resteAPayer() + 0.01) {
+                return response()->json(['error' => 'Montant supérieur au reste à payer (' . $vente->resteAPayer() . ' F).'], 422);
+            }
+            $doublon = Recouvrement::where('vente_id', $vente->id)
+                ->where('montant', $request->montant)
+                ->where('created_at', '>=', now()->subSeconds(60))
+                ->exists();
+            if ($doublon) {
+                return response()->json(['success' => true, 'deja_traite' => true]);
+            }
+        }
 
         $rec = Recouvrement::create([
             'uuid' => Str::uuid(),
@@ -181,6 +195,9 @@ class AgentSpaceController extends Controller
             CaisseService::enregistrerRecouvrement($rec);
             ComptabiliteService::ecrireRecouvrement($rec);
         }
+        return $rec;
+        });
+        if ($rec instanceof \Illuminate\Http\JsonResponse) return $rec;
 
         NotificationService::generer();
 
