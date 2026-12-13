@@ -435,6 +435,8 @@ class CaisseController extends Controller
         $remises = \App\Models\Remise::where('statut', 'en_attente')
             ->with([
                 'agent:id,uuid,nom,prenom',
+                // Seulement les paiements clients : remise/versement sont des écritures internes
+                'mouvements' => fn($q) => $q->whereIn('type', ['encaissement', 'penalite', 'epargne']),
                 'mouvements.recouvrement.vente.debiteur:id,nom,prenom'
             ])
             ->orderBy('created_at')
