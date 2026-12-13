@@ -12,7 +12,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'uuid', 'nom', 'prenom', 'email', 'telephone',
-        'role', 'password', 'token', 'token_expires_at', 'actif',
+        'role', 'password', 'token', 'token_expires_at', 'actif', 'agence_id',
     ];
 
     protected $hidden = ['password', 'token'];

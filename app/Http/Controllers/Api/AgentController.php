@@ -12,25 +12,43 @@ use Illuminate\Support\Facades\DB;
 
 class AgentController extends Controller
 {
-    public function index()
+    // Gérante : tous les agents. Chef d'agence : uniquement ceux de son agence.
+    private function agentsVisibles(Request $request)
     {
-        return response()->json(User::where('role', 'agent')->orderBy('nom')->get(['uuid','nom','prenom','email','telephone','actif','created_at']));
+        $q = User::where('role', 'agent');
+        if ($request->user()->role === 'chef_agence') {
+            $q->where('agence_id', $request->user()->agence_id);
+        }
+        return $q;
     }
 
-    public function show(string $uuid)
+    public function index(Request $request)
     {
-        $agent = User::where('uuid', $uuid)->where('role', 'agent')->firstOrFail();
+        return response()->json($this->agentsVisibles($request)->orderBy('nom')->get(['uuid','nom','prenom','email','telephone','actif','agence_id','created_at']));
+    }
+
+    public function show(Request $request, string $uuid)
+    {
+        $agent = $this->agentsVisibles($request)->where('uuid', $uuid)->firstOrFail();
         $agent->load('debiteurs');
         return response()->json($agent);
     }
 
     public function store(Request $request)
     {
-        $request->validate(['nom' => 'required','prenom' => 'required','email' => 'required|email|unique:users']);
+        $request->validate(['nom' => 'required','prenom' => 'required','email' => 'required|email|unique:users','agence_id' => 'nullable|exists:agences,id']);
+        $agenceId = $request->agence_id;
+        if (!$agenceId) {
+            if (\App\Models\Agence::count() !== 1) {
+                return response()->json(['error' => 'Veuillez choisir une agence pour cet agent.'], 422);
+            }
+            $agenceId = \App\Models\Agence::value('id');
+        }
         $agent = User::create([
             'uuid' => Str::uuid(), 'nom' => $request->nom, 'prenom' => $request->prenom,
             'email' => $request->email, 'telephone' => $request->telephone ?? '',
             'role' => 'agent', 'password' => bcrypt($request->password ?? 'agent123'),
+            'agence_id' => $agenceId,
         ]);
 
         // Créer automatiquement une fiche employé RH
@@ -48,16 +66,30 @@ class AgentController extends Controller
 
     public function update(Request $request, string $uuid)
     {
-        $agent = User::where('uuid', $uuid)->where('role', 'agent')->firstOrFail();
+        $agent = $this->agentsVisibles($request)->where('uuid', $uuid)->firstOrFail();
+        $request->validate([
+            'email' => 'sometimes|email|unique:users,email,' . $agent->id,
+            'actif' => 'sometimes|boolean',
+        ]);
         $data = $request->only(['nom','prenom','email','telephone']);
         if ($request->password) { $data['password'] = bcrypt($request->password); }
+        if ($request->has('actif')) {
+            $data['actif'] = $request->boolean('actif');
+            if (!$data['actif']) { $data['token'] = null; $data['token_expires_at'] = null; }
+        }
         $agent->update($data);
         return response()->json(['success' => true]);
     }
 
     public function destroy(Request $request, string $uuid)
     {
-        $agent = User::where('uuid', $uuid)->where('role', 'agent')->firstOrFail();
+        $agent = $this->agentsVisibles($request)->where('uuid', $uuid)->firstOrFail();
+        if ($request->transfer_to) {
+            $newAgentCheck = $this->agentsVisibles($request)->where('uuid', $request->transfer_to)->where('actif', true)->first();
+            if (!$newAgentCheck || $newAgentCheck->id === $agent->id) {
+                return response()->json(['error' => 'Agent de remplacement invalide'], 422);
+            }
+        }
         $transferToUuid = $request->transfer_to;
         $gerante = $request->user();
         $nbTransferes = 0;
@@ -114,9 +146,9 @@ class AgentController extends Controller
     }
 
     // Historique complet d'un agent (export)
-    public function exportHistory(string $uuid)
+    public function exportHistory(Request $request, string $uuid)
     {
-        $agent = User::where('uuid', $uuid)->where('role', 'agent')->firstOrFail();
+        $agent = $this->agentsVisibles($request)->where('uuid', $uuid)->firstOrFail();
         $debiteurs = Debiteur::where('agent_id', $agent->id)->with('ventes.recouvrements')->get();
 
         $data = [];

@@ -25,3 +25,4 @@ Mouvement de stock non trouvé.
 false,
 *.keystore
 *.backup
+*.bak_*
