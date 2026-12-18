@@ -179,3 +179,24 @@ et ne peut plus annuler.
 **Impact** : le modèle `Caisse` a une colonne `agence_id` (et `$fillable` corrigé en D4-a), mais n'utilise pas le trait `BelongsToAgence`. Les sites de création de `Caisse` doivent poser `agence_id` explicitement, sinon NULL.
 **Correctif** : ajouter `use \App\Models\Concerns\BelongsToAgence;` à `Caisse`, ou vérifier que chaque site de création passe `agence_id`. Effort ~15 min.
 **Priorité** : basse (à vérifier avec 2ᵉ agence).
+
+### 1.20 Fiche Employe : hook `User::created` — promotion chef non gérée
+**Impact** : le hook `User::created` crée une fiche `Employe` pour `agent` et `chef_agence`. Mais `ParametreController::storeAgence` (ligne 41) **promeut** un User existant en `chef_agence` via `update()` — le hook `created` ne voit pas ce cas. Le poste Employe reste `Agent de terrain` après promotion.
+**Décision** : ne pas automatiser la mise à jour du poste. La gérante peut corriger via « Modifier employé » dans RH.
+**Alternative future** : hook `updated` qui met `Employe.poste = "Chef d'agence"` si `role` passe à `chef_agence`.
+**Priorité** : basse (le poste est déclaratif).
+
+### 1.21 `date_embauche` = date de création du compte, pas vraie date d'embauche
+**Impact** : le hook pose `date_embauche = now()`. Un User créé après une embauche réelle (import, saisie tardive) aura une date incorrecte → paie calculée sur mauvaise période.
+**Décision** : accepter pour l'instant. La gérante ajuste via « Modifier employé ».
+**Priorité** : basse.
+
+### 1.22 `POST /rh/employes` reste API orpheline
+**Impact** : endpoint sans UI (pas de bouton « Ajouter employé » dans RH). Le hook `User::created` crée automatiquement les fiches, donc l'endpoint est redondant pour le flux normal.
+**Décision** : garder (utile en maintenance : créer une fiche pour un User existant sans fiche, ou modifier manuellement).
+**Priorité** : basse (documentation).
+
+### 1.23 Import Excel d'agents — n'existe pas encore
+**Impact** : seul `ClientsImport` (débiteurs) existe. La question sur les fiches Employe pour les agents importés via Excel portera sur un futur feature.
+**Prévoyance** : le hook `User::created` couvrira automatiquement les fiches Employe le jour où l'import sera créé (pas besoin d'y penser dans l'import).
+**Priorité** : information.
