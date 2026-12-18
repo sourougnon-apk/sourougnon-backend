@@ -27,6 +27,12 @@
         <div class="w-9 h-9 bg-accent rounded-lg flex items-center justify-center text-white font-bold text-sm">S</div>
         <div><h1 class="text-white font-bold text-lg leading-tight">Sourougnon</h1><p class="text-slate-400 text-xs">Gérante</p></div>
     </div>
+    <div class="px-4 py-3 border-b border-white/10">
+      <label for="agence-globale" class="block text-xs text-slate-400 mb-1">Filtrer par agence</label>
+      <select id="agence-globale" class="w-full bg-white/5 text-white text-sm rounded-lg px-3 py-2 border border-white/10">
+        <option value="">Toutes les agences</option>
+      </select>
+    </div>
     <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
         <a href="#" data-page="dashboard" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors active"><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
         <a href="#" data-page="notifications" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors relative"><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg><span>Notifications</span><span id="notif-badge" class="hidden absolute right-2 top-1/2 -translate-y-1/2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold"></span></a>
@@ -148,7 +154,7 @@
 <div id="caisse-decaissement-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"><div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl fade-in"><h3 class="text-lg font-bold mb-4">Dépense</h3><form onsubmit="submitDecaissement(event)" class="space-y-3"><input type="number" id="caisse-decaissement-montant" placeholder="Montant (FCFA) *" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm"><input type="text" id="caisse-decaissement-motif" placeholder="Motif *" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm"><div class="flex gap-3 pt-2"><button type="button" onclick="closeDecaissementModal()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm">Annuler</button><button type="submit" class="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold">Enregistrer</button></div></form></div></div>
 <div id="caisse-cloture-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"><div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl fade-in"><h3 class="text-lg font-bold mb-4">Clôturer la caisse</h3><form onsubmit="submitCloture(event)" class="space-y-3"><p class="text-sm text-muted">Le solde réel vous sera demandé après validation.</p><textarea id="cloture-notes" placeholder="Notes" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm"></textarea><div class="flex gap-3 pt-2"><button type="button" onclick="closeClotureModal()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm">Annuler</button><button type="submit" class="flex-1 px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-semibold">Clôturer</button></div></form></div></div>
 
-        <script src="js/dashboard-functions.js?v=20261113"></script>
+        <script src="js/dashboard-functions.js?v=20261218a"></script>
     <script src="js/remboursement-functions.js?v=20260818a"></script>
     <script src="js/comptabilite-functions.js?v=20261114003"></script>
     <script src="js/caisse-gerante-functions.js?v=20261114012"></script>
@@ -164,7 +170,7 @@
     <script src="js/GestionBancaire-functions.js?v=20261114001"></script>
     <script src="js/RessourcesHumaines-functions.js?v=20261114004"></script>
     <script src="js/recherche-globale.js"></script>
-    <script src="js/app.js?v=20261115a"></script>
+    <script src="js/app.js?v=20261218a"></script>
     <script src="js/supervision-functions.js?v=20261115a"></script>
 
 <div id="encaisser-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">

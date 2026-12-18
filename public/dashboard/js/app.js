@@ -34,7 +34,66 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function toggleSidebar() { var s = document.getElementById('sidebar'); var o = document.getElementById('sidebar-overlay'); if (s) s.classList.toggle('-translate-x-full'); if (o) o.classList.toggle('hidden'); }
 
+// === C4 : filtre agence global (gérante) ===
+function agenceFiltreActive() {
+    try { return localStorage.getItem('agence_filtre') || ''; } catch (e) { return ''; }
+}
+function estEndpointAgence(endpoint) {
+    if (endpoint.indexOf('/comptabilite/') === 0) return true;
+    if (endpoint.indexOf('/statistiques') === 0) return true;
+    if (endpoint.indexOf('/rapports/') === 0) return true;
+    if (endpoint.indexOf('/caisse/') === 0) return true;
+    if (endpoint.indexOf('/dashboard/groupe') === 0) return false; // filtre dédié gx
+    if (endpoint.indexOf('/dashboard') === 0) return true;
+    return false;
+}
+function chargerAgences() {
+    apiFetch('/parametres').then(function(d) {
+        var s = document.getElementById('agence-globale');
+        if (!s || !d.agences) return;
+        d.agences.forEach(function(a) {
+            var opt = document.createElement('option');
+            opt.value = a.id;
+            opt.textContent = a.nom;
+            s.appendChild(opt);
+        });
+        var saved = localStorage.getItem('agence_filtre');
+        if (saved) s.value = saved;
+    }).catch(function() {});
+}
+document.addEventListener('DOMContentLoaded', function() {
+    chargerAgences();
+    var s = document.getElementById('agence-globale');
+    if (s) s.addEventListener('change', function() {
+        var val = this.value;
+        if (val) localStorage.setItem('agence_filtre', val);
+        else localStorage.removeItem('agence_filtre');
+        // C4 : si le dashboard groupe est affiché, recharger via gxCharger (pas de reload)
+        if (document.getElementById('gx-body') && typeof gxEtat !== 'undefined') {
+            gxEtat.agence = val;
+            try { localStorage.setItem('gx_filtres', JSON.stringify({ preset: gxEtat.preset, agence: gxEtat.agence })); } catch (e) {}
+            var gxSel = document.getElementById('gx-agence');
+            if (gxSel) gxSel.value = gxEtat.agence;
+            if (typeof gxCharger === 'function') { gxCharger(); return; }
+        }
+        if (typeof loadPage === 'function' && typeof currentPage !== 'undefined' && currentPage) {
+            loadPage(currentPage);
+        } else {
+            location.reload();
+        }
+    });
+});
+
 function apiFetch(endpoint, options) {
+    // C4 : injecter agence_id pour les endpoints filtrés (GET uniquement)
+    var method = (options && options.method) || 'GET';
+    if (method === 'GET' && estEndpointAgence(endpoint) && endpoint.indexOf('agence_id=') === -1) {
+        var ag = agenceFiltreActive();
+        if (ag) {
+            var sep = endpoint.indexOf('?') >= 0 ? '&' : '?';
+            endpoint += sep + 'agence_id=' + encodeURIComponent(ag);
+        }
+    }
     options = options || {};
     options.headers = Object.assign({
         'Authorization': 'Bearer ' + authToken,

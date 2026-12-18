@@ -3,7 +3,14 @@ var gxEtat = { agence: '', preset: '7j', requete: 0, graphique: null, reprise: f
 try {
     var gxSauve = JSON.parse(localStorage.getItem('gx_filtres') || '{}');
     if (gxSauve.preset) gxEtat.preset = gxSauve.preset;
-    if (gxSauve.agence) gxEtat.agence = String(gxSauve.agence);
+    // C4 : source unique = agence_filtre (sélecteur sidebar). Migration depuis gx_filtres si absent.
+    var gxAgGlobale = localStorage.getItem('agence_filtre');
+    if (gxAgGlobale !== null) {
+        gxEtat.agence = String(gxAgGlobale);
+    } else if (gxSauve.agence) {
+        gxEtat.agence = String(gxSauve.agence);
+        try { localStorage.setItem('agence_filtre', gxEtat.agence); } catch (e2) {}
+    }
 } catch (e) {}
 
 var GX_PRESETS = [['jour', 'Aujourd’hui'], ['7j', '7 jours'], ['30j', '30 jours'], ['mois', 'Ce mois']];
@@ -27,7 +34,16 @@ function gxPct(v) { return new Intl.NumberFormat('fr-FR', { maximumFractionDigit
 function gxIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function gxFr(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
 function gxPluriel(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
-function gxSauver() { try { localStorage.setItem('gx_filtres', JSON.stringify({ preset: gxEtat.preset, agence: gxEtat.agence })); } catch (e) {} }
+function gxSauver() {
+    try {
+        localStorage.setItem('gx_filtres', JSON.stringify({ preset: gxEtat.preset, agence: gxEtat.agence }));
+        if (gxEtat.agence) localStorage.setItem('agence_filtre', gxEtat.agence);
+        else localStorage.removeItem('agence_filtre');
+    } catch (e) {}
+    // C4 : synchroniser le sélecteur sidebar
+    var s = document.getElementById('agence-globale');
+    if (s) s.value = gxEtat.agence;
+}
 
 function gxPeriode(p) {
     var fin = new Date(), debut = new Date();
