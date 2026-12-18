@@ -100,9 +100,16 @@ function chargerComptaTab(tab) {
         });
     }
     else if (tab === 'balance') {
-        apiFetch('/comptabilite/balance').then(data => {
+        apiFetch('/comptabilite/balance').then(res => {
+            var data = Array.isArray(res) ? res : (res.comptes || []);
             var totalD = 0, totalC = 0;
-            data.forEach(d => { totalD += d.debit; totalC += d.credit; });
+            if (Array.isArray(res)) {
+                data.forEach(d => { totalD += Number(d.debit || 0); totalC += Number(d.credit || 0); });
+            } else {
+                totalD = Number(res.total_debit ?? 0);
+                totalC = Number(res.total_credit ?? 0);
+            }
+            var equilibree = (res && res.equilibree !== undefined) ? !!res.equilibree : (Math.abs(totalD - totalC) < 0.01);
             el.innerHTML = `
                 <div class="panel">
                     <div class="table-wrapper">
@@ -127,8 +134,11 @@ function chargerComptaTab(tab) {
                             </tbody>
                         </table>
                     </div>
+                    <p class="text-xs text-center mt-3 ${equilibree ? 'text-green-600' : 'text-red-600'}">${equilibree ? '✅ Balance équilibrée' : '⚠️ Balance déséquilibrée'}</p>
                 </div>
             `;
+        }).catch(() => {
+            el.innerHTML = '<div class="panel text-center py-8 text-red-500">Erreur de chargement de la balance.</div>';
         });
     }
     else if (tab === 'etats') {

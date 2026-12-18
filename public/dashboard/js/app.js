@@ -188,7 +188,15 @@ function confirmLogout() { document.getElementById('logout-modal').classList.rem
 function cancelLogout() { document.getElementById('logout-modal').classList.add('hidden'); }
 function logout() { document.getElementById('logout-modal').classList.add('hidden'); fetch(API_BASE + '/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + authToken } }).finally(function () { localStorage.clear(); window.location.href = '/dashboard/login.html'; }); }
 
+function majVisibiliteSelecteurAgence(page) {
+    var w = document.getElementById('agence-globale-wrapper');
+    if (!w) return;
+    var pages = ['dashboard', 'comptabilite', 'statistiques'];
+    w.style.display = (page && pages.indexOf(page) >= 0) ? '' : 'none';
+}
+
 function loadPage(page) {
+    majVisibiliteSelecteurAgence(page);
     var c = document.getElementById('page-content');
     c.innerHTML = '<div style="text-align:center;padding:60px;"><div style="width:32px;height:32px;border:3px solid #e2e8f0;border-top-color:#0066ff;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto;"></div></div>';
     var funcs = {

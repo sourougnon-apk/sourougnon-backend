@@ -67,9 +67,9 @@ function chargerRHTab(tab) {
         }).catch(() => el.innerHTML = '<div class="text-red-500 text-center py-8">Erreur de chargement.</div>');
     }
     else if (tab === 'presences') {
-        var mois = prompt('Période (YYYY-MM) :', new Date().toISOString().slice(0,7));
-        if (!mois) return chargerRHTab('employes'); // On revient aux employés si annulé
-        apiFetch('/rh/presences?mois=' + mois).then(data => {
+        rhPromptPeriode(new Date().toISOString().slice(0,7)).then(function(mois) {
+            if (!mois) { chargerRHTab('employes'); return; }
+            apiFetch('/rh/presences?mois=' + mois).then(data => {
             if (!Array.isArray(data) || data.length === 0) {
                 el.innerHTML = '<div class="panel text-center py-8 text-muted">Aucune présence pour cette période.</div>';
                 return;
@@ -87,6 +87,7 @@ function chargerRHTab(tab) {
                         `).join('')}</tbody>
                     </table>
                 </div>`;
+            });
         });
     }
     else if (tab === 'salaires') {
@@ -124,8 +125,28 @@ function chargerRHTab(tab) {
 }
 
 // --- FONCTIONS EXISTANTES DE RH ---
+function rhPromptPeriode(defaultVal) {
+    return new Promise(function(resolve) {
+        var html = '<div id="rh-periode-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">' +
+            '<div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl fade-in">' +
+                '<h3 class="text-lg font-bold mb-2">Période</h3>' +
+                '<p class="text-sm text-muted mb-4">Format YYYY-MM</p>' +
+                '<input type="month" id="rh-periode-input" value="' + defaultVal + '" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm mb-4">' +
+                '<div class="flex gap-3">' +
+                    '<button type="button" id="rh-periode-cancel" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm">Annuler</button>' +
+                    '<button type="button" id="rh-periode-ok" class="flex-1 px-4 py-2.5 bg-accent text-white rounded-xl text-sm font-semibold">OK</button>' +
+                '</div>' +
+            '</div></div>';
+        document.body.insertAdjacentHTML('beforeend', html);
+        var modal = document.getElementById('rh-periode-modal');
+        var input = document.getElementById('rh-periode-input');
+        document.getElementById('rh-periode-ok').onclick = function() { modal.remove(); resolve(input.value || null); };
+        document.getElementById('rh-periode-cancel').onclick = function() { modal.remove(); resolve(null); };
+    });
+}
+
 async function rhCalculerSalaires() {
-    const mois = prompt('Période (YYYY-MM) :', new Date().toISOString().slice(0,7));
+    const mois = await rhPromptPeriode(new Date().toISOString().slice(0,7));
     if (!mois) return;
     const res = await apiFetch('/rh/salaires/calculer', {method:'POST', body:JSON.stringify({periode:mois})});
     showAlert(res.message || 'Calcul terminé');
