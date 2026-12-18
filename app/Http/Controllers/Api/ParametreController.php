@@ -126,18 +126,6 @@ class ParametreController extends Controller
             'actif' => true,
         ]);
 
-        // Créer automatiquement une fiche employé RH pour les agents
-        if ($request->role === 'agent') {
-            \App\Models\Employe::create([
-                'uuid' => (string) Str::uuid(),
-                'user_id' => $user->id,
-                'poste' => 'Agent de terrain',
-                'date_embauche' => now()->toDateString(),
-                'salaire_base' => 0,
-                'mode_calcul' => 'journalier',
-            ]);
-        }
-
         return response()->json(['success' => true, 'user' => $user]);
     }
 
