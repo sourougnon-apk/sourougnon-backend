@@ -99,7 +99,7 @@ et ne peut plus annuler.
 **Correctif** : script de rattrapage après sauvegarde — pour chaque écriture 411000/701000 avec `montant_ht IS NULL`, calculer `ht = montant / 1.18`, `tva = montant - ht`, `ttc = montant`, puis UPDATE. Idempotent.
 **Effort** : 15 min + sauvegarde. À faire dans le cadre de D2 (rattrapage historique).
 
-### 1.6 Paiements partiels non comptabilisés
+### 1.6 Paiements partiels non comptabilisés — ✅ RÉSOLU (14/12/2026, commit 6351692)
 **Impact** : `ecrireRecouvrement` ignore les recouvrements `statut='partiel'` (early return `if ($recouvrement->statut !== 'paye')`). Un paiement partiel crée un mouvement caisse mais **aucune écriture journal**. Le chiffre d'affaires (411000/701000) et la caisse (521000) divergent sur les partiels.
 **Origine** : comportement hérité, présent aussi dans `AgentSpaceController::encaisser` (Android).
 **Décision** : à trancher avec le comptable — un paiement partiel est un encaissement réel, il devrait générer une écriture `521000/411000` pour le montant reçu.
@@ -146,3 +146,36 @@ et ne peut plus annuler.
 **Cause** : probable défalcation historique créée avant que l'enum statut soit posée.
 **Décision** : laisser tel quel (base bientôt purgée).
 **Priorité** : basse.
+
+### 1.14 Trait `BelongsToAgence` — fallback imparfait en multi-agences
+**Impact** : le trait pose `agence_id` sur `creating` à partir de `agent_id`/`user_id`, puis de l'utilisateur authentifié. En multi-agences :
+- `Recouvrement` prend `agent_id` avant `vente.agence_id` → incohérence si un agent d'agence 2 encaisse une vente d'agence 1.
+- `MouvementCaisse` ignore `recouvrement_id` et `caisse_id` → un mouvement lié à un recouvrement d'agence 2 créé par un user d'agence 1 prend l'agence 1.
+**Comportement actuel** : sans impact (1 seule agence, tout = 1). Deviendra visible dès la 2ᵉ agence.
+**Correctif** : ordre de fallback `vente.agence_id` > `agent_id` pour `Recouvrement` ; ajouter `recouvrement.agence_id` puis `caisse.agence_id` pour `MouvementCaisse`. Effort ~30 min.
+**Priorité** : moyenne (à faire avant la 2ᵉ agence).
+
+### 1.15 `/dashboard` accessible à `chef_agence` sans filtre agence
+**Impact** : `DashboardController::index()` n'a pas de `Request`, donc ne lit pas `?agence_id=`. Un chef qui appelle `GET /api/dashboard` voit toutes les agences (route dans `role:chef_agence,gerante`).
+**Correctif** : ajouter `index(Request $request)` + `resolveAgence`, ou restreindre la route à `role:gerante`. Effort ~30 min.
+**Priorité** : moyenne (fuite inter-agences potentielle).
+
+### 1.16 Doublon de route `validerRemise`
+**Impact** : `routes/api.php` lignes 146-147 — deux routes identiques `POST /caisse/remise/{reference}/valider → CaisseController@validerRemise`. Sans effet fonctionnel (la 2ᵉ écrase la 1ʳᵉ), mais signe d'un collage accidentel.
+**Correctif** : supprimer une ligne. Effort : 1 min.
+**Priorité** : basse (nettoyage).
+
+### 1.17 `resolveAgence` dupliqué dans les contrôleurs
+**Impact** : `ComptabiliteController`, `DashboardGroupeController`, `StatistiquesController` (et `DashboardController` à venir) contiennent chacun une méthode `resolveAgence(Request)` privée identique ou quasi-identique.
+**Correctif** : extraire dans un trait `App\Http\Controllers\Concerns\FiltreAgence`. Effort ~20 min.
+**Priorité** : basse (dette de duplication).
+
+### 1.18 `RapportController` et `CaisseController` — pas de filtre gérante
+**Impact** : les deux contrôleurs sont hors de `estEndpointAgence` (retirés au commit `09e6aa7`) parce qu'ils ne lisent pas `$request->agence_id` pour la gérante. `RapportController` filtre seulement pour le chef (lignes 20-21, 63-64). `CaisseController` ne filtre pas du tout pour la gérante.
+**Correctif** : ajouter `resolveAgence` + filtre `agence_id` dans `RapportController::ventes`, `recouvrements` et dans `CaisseController::index`, `historique`, `mouvementsRecents`, `consolidee`. Effort ~1 h.
+**Priorité** : moyenne (la gérante ne peut pas filtrer ses rapports/caisses par agence).
+
+### 1.19 `Caisse` n'utilise pas `BelongsToAgence`
+**Impact** : le modèle `Caisse` a une colonne `agence_id` (et `$fillable` corrigé en D4-a), mais n'utilise pas le trait `BelongsToAgence`. Les sites de création de `Caisse` doivent poser `agence_id` explicitement, sinon NULL.
+**Correctif** : ajouter `use \App\Models\Concerns\BelongsToAgence;` à `Caisse`, ou vérifier que chaque site de création passe `agence_id`. Effort ~15 min.
+**Priorité** : basse (à vérifier avec 2ᵉ agence).
