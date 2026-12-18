@@ -39,12 +39,9 @@ function agenceFiltreActive() {
     try { return localStorage.getItem('agence_filtre') || ''; } catch (e) { return ''; }
 }
 function estEndpointAgence(endpoint) {
+    // C4 : seuls les endpoints qui lisent ?agence_id= pour la gérante
     if (endpoint.indexOf('/comptabilite/') === 0) return true;
     if (endpoint.indexOf('/statistiques') === 0) return true;
-    if (endpoint.indexOf('/rapports/') === 0) return true;
-    if (endpoint.indexOf('/caisse/') === 0) return true;
-    if (endpoint.indexOf('/dashboard/groupe') === 0) return false; // filtre dédié gx
-    if (endpoint.indexOf('/dashboard') === 0) return true;
     return false;
 }
 function chargerAgences() {
