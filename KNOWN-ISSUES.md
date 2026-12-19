@@ -211,3 +211,8 @@ et ne peut plus annuler.
 
 ### 1.26 RH : prompt() natifs (RÉSOLU)
 Les deux `prompt()` (Présences et `rhCalculerSalaires`) sont remplacés par `rhPromptPeriode()` (modale Tailwind, `<input type="month">`).
+
+### 1.27 User sans relation `agence()` (OUVERT)
+**Impact** : `User` a une colonne `agence_id` mais pas de relation `belongsTo(Agence::class)`. Tout code qui fait `$user->agence` lève `RelationNotFoundException`. Cas avéré : `RessourcesHumainesController::fichePaie()` (corrigé en lisant `agence_id` + `Agence::find()`).
+**Correctif complet** : ajouter `public function agence() { return $this->belongsTo(Agence::class); }` dans `User.php`.
+**Priorité** : basse (correctif ponctuel suffit ; la relation est une amélioration de cohérence).
