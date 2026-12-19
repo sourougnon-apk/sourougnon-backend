@@ -200,3 +200,14 @@ et ne peut plus annuler.
 **Impact** : seul `ClientsImport` (débiteurs) existe. La question sur les fiches Employe pour les agents importés via Excel portera sur un futur feature.
 **Prévoyance** : le hook `User::created` couvrira automatiquement les fiches Employe le jour où l'import sera créé (pas besoin d'y penser dans l'import).
 **Priorité** : information.
+
+### 1.24 Filtre agence gérante : limité à 3 pages sur 18
+**Impact** : le sélecteur d'agence n'a d'effet que sur Dashboard, Comptabilité et Statistiques. Il est masqué sur les 15 autres pages (`#agence-globale-wrapper` + toggle dans `loadPage()`).
+**StockController / DebiteurController** : `agence_id` n'est lu que dans `entree()` / `store()` (écritures), pas dans `index()`.
+**Pour étendre** : patcher les `index()` de Stock, Debiteur, Vente, Caisse et Rapport (~2-4 h). Priorité basse (une seule agence active).
+
+### 1.25 Balance front : format objet (RÉSOLU)
+`data.forEach` sur un objet + absence de `.catch()` laissaient « Chargement… » à l'écran. Corrigé : `.then()` adapté, `.catch()`, affichage de `equilibree`.
+
+### 1.26 RH : prompt() natifs (RÉSOLU)
+Les deux `prompt()` (Présences et `rhCalculerSalaires`) sont remplacés par `rhPromptPeriode()` (modale Tailwind, `<input type="month">`).
