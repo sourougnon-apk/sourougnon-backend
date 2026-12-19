@@ -301,8 +301,9 @@ class RessourcesHumainesController extends Controller
 
     public function fichePaie($uuid)
     {
-        $salaire = Salaire::with(['employe.user', 'employe.user.agence'])->where('uuid', $uuid)->firstOrFail();
-        $agence = $salaire->employe->user->agence;
+        $salaire = Salaire::with(['employe.user'])->where('uuid', $uuid)->firstOrFail();
+        $agenceId = $salaire->employe?->user?->agence_id;
+        $agence = ($agenceId ? Agence::find($agenceId) : null) ?? Agence::first();
         return view('rh.fiche-paie', compact('salaire', 'agence'));
     }
 }
