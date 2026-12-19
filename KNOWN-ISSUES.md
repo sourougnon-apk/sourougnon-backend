@@ -216,3 +216,13 @@ Les deux `prompt()` (Présences et `rhCalculerSalaires`) sont remplacés par `rh
 **Impact** : `User` a une colonne `agence_id` mais pas de relation `belongsTo(Agence::class)`. Tout code qui fait `$user->agence` lève `RelationNotFoundException`. Cas avéré : `RessourcesHumainesController::fichePaie()` (corrigé en lisant `agence_id` + `Agence::find()`).
 **Correctif complet** : ajouter `public function agence() { return $this->belongsTo(Agence::class); }` dans `User.php`.
 **Priorité** : basse (correctif ponctuel suffit ; la relation est une amélioration de cohérence).
+
+### 1.28 Fiche de paie : 4 points cosmétiques (OUVERT)
+**En-tête vide** (Téléphone/Email/RCCM) : champs `agences` non renseignés → remplir via `Paramètres → Agences`.
+**Montants à 0** : `TestModif Test` n'a pas de `salaire_base` configuré → config RH à renseigner.
+**Jours ouvrables 25 vs 26** : `fichePaieParEmploye()` crée avec 26, le calcul mensuel met 25 → harmoniser.
+**« - 0 FCFA » en rouge** : la vue applique `-` même quand le montant est 0 → conditionnel.
+**Priorité** : basse (fonctionnel en l'état).
+
+### 1.29 Fiche de paie : test avec vrai salaire non effectué (OUVERT)
+À valider avec un employé dont `salaire_base > 0` + une retenue : brut = base × jours, net = brut - retenues.
